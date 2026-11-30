@@ -123,14 +123,27 @@ class Explainer(BaseModel):
     scenes: list[ExScene] = Field(default_factory=list)
 
 
-def build_prompt(title: str, summary: str, article_text: str, source_url: str) -> str:
+TRENDING_INSTRUCTION = EXPLAINER_INSTRUCTION.replace(
+    "ONE evergreen topic (not today's news)", "ONE trending or upcoming topic (a current event, a public talking point or an expected event)"
+).replace(
+    '- A timeless explainer: no "today", "this week", "recently" or news framing.',
+    "- A current explainer of a trending topic: say plainly what is happening, why people are talking about it and what is expected next, "
+    "only as far as the reports state. Attribute every claim to the named person or institution that made it. Gossip, rumours, "
+    "unconfirmed claims and personal-life speculation are NEVER stated as fact (set approved to false if the reports hold nothing else). "
+    "Never name a private individual, a minor or a victim. Report every side.",
+)
+assert TRENDING_INSTRUCTION != EXPLAINER_INSTRUCTION
+
+
+def build_prompt(title: str, summary: str, article_text: str, source_url: str, trending: bool = False) -> str:
     return (
         "REFERENCE MATERIAL (the only facts you may use)\n"
         f"Reference URL: {source_url or 'not available'}\n"
         f"Topic: {title.strip()}\n"
         f"Category: {summary.strip() or 'not available'}\n"
         f'Reference text:\n"""\n{(article_text or "").strip()[:12000]}\n"""\n\n'
-        "Write the evergreen explainer now. Set approved to false only if the reference text is not about the topic."
+        + ("Write the trending-topic explainer now (facts only from these reports). " if trending else "Write the evergreen explainer now. ")
+        + "Set approved to false only if the reference text is not about the topic."
     )
 
 
@@ -225,18 +238,18 @@ def validate_explainer(data: dict, source_text: str) -> dict:
     }
 
 
-def write_explainer(title: str, summary: str, article_text: str, source_url: str) -> dict:
+def write_explainer(title: str, summary: str, article_text: str, source_url: str, trending: bool = False) -> dict:
     """Write the script, then let an independent checker flag statements the reference text does not state.
     Flagged statements trigger ONE rewrite; anything still flagged is kept in ``fact_notes`` for the editor."""
     title, summary, article_text = (title or "").strip(), (summary or "").strip(), (article_text or "").strip()
     source_text = f"{title}\n{summary}\n{article_text}"
     if len(source_text) < MIN_SOURCE_CHARS:
         raise ContentRejected(f"Source has {len(source_text)} characters; an explainer needs {MIN_SOURCE_CHARS}.")
-    prompt = build_prompt(title, summary, article_text, source_url)
+    prompt = build_prompt(title, summary, article_text, source_url, trending)
     notes: list[str] = []
     for attempt in (1, 2):
         data = generate_json(
-            system_instruction=EXPLAINER_INSTRUCTION,
+            system_instruction=TRENDING_INSTRUCTION if trending else EXPLAINER_INSTRUCTION,
             prompt=prompt,
             response_model=Explainer,
             validate=lambda d: validate_explainer(d, source_text),
@@ -250,7 +263,7 @@ def write_explainer(title: str, summary: str, article_text: str, source_url: str
         if not notes:
             break
         print(f"🔎 Fact-check flagged {len(notes)} statement(s) (attempt {attempt}).")
-        prompt = build_prompt(title, summary, article_text, source_url) + (
+        prompt = build_prompt(title, summary, article_text, source_url, trending) + (
             "\n\nA fact-checker found these statements that the reference text does NOT support. Do not use them; "
             "write the scenes again using only what the reference text states:\n- " + "\n- ".join(notes[:8])
         )
@@ -292,6 +305,38 @@ def key_figure(ex: dict) -> str:
 # ----- run ---------------------------------------------------------------------------------------
 
 
+def trending_story(known: set[str], strict: bool, deadline: float | None = None):
+    """The first trending/upcoming topic with at least two readable reports that can be written as a script.
+    Returns (ex, urls) or None. ``strict`` (unattended) also drops a script the fact-checker still flags."""
+    import trending_topics
+
+    import editorial_desk
+
+    if os.getenv("EXPLAINER_TRENDING", "1") == "0" or editorial_desk.load_audience()["explainer_requests"]:
+        return None  # viewer requests (data/audience.json) go first
+    for item in trending_topics.discover():
+        if deadline and time.time() > deadline:
+            break
+        reports = drafts.topic_reports(item["topic"], [], 3)
+        if len(reports) < 2 or any(r[1].lower() in known for r in reports):
+            print(f"⏭️ Trending topic skipped (fewer than two readable reports, or already used): {item['topic'][:60]}")
+            continue
+        text = "\n\n".join(f"[Report {i} from {host}]\n{body}" for i, (host, _url, body) in enumerate(reports, 1))
+        urls = [r[1] for r in reports]
+        try:
+            ex = write_explainer(item["topic"], trending_topics.LABELS.get(item["kind"], ""), text[:12000], urls[0], trending=True)
+        except (ContentRejected, ValueError, ContentFailed) as exc:
+            print(f"⏭️ Not used ({str(exc)[:90]}): {item['topic'][:60]}")
+            continue
+        if strict and ex.get("fact_notes"):
+            print(f"⏭️ Not used (fact-check still flags: {ex['fact_notes'][0][:90]}): {item['topic'][:60]}")
+            continue
+        ex["source"]["urls"], ex["source"]["url"] = urls, urls[0]
+        print(f"🔥 Trending topic ({item['kind']}, {item['coverage']} publishers): {item['topic'][:70]}")
+        return ex, urls
+    return None
+
+
 def topic_candidates(known: set[str]):
     """Topics to try, in order: what viewers asked for (``data/audience.json`` explainer_requests, unused ones), then the
     topic bank. Yields (group, category, topic)."""
@@ -309,6 +354,9 @@ def _already_used(ref: dict, known: set[str]) -> bool:
 def pick_story(known: set[str], deadline: float):
     """First unused topic of the bank (Maharashtra and general knowledge, categories rotating) whose Wikipedia text is
     rich enough to explain."""
+    found = trending_story(known, True, deadline)
+    if found:
+        return found[0]
     for _group, category, en_title in topic_candidates(known):
         if time.time() > deadline:
             break
@@ -437,7 +485,11 @@ def draft_main(argv: list[str]) -> int:
         else:
             known = _connect_log()[1]
             ex = None
-            for _group, category, en_title in topic_candidates(known):
+            found = trending_story(known, False)
+            if found:
+                ex, urls = found
+                key_url = urls[0]
+            for _group, category, en_title in ([] if ex else topic_candidates(known)):
                 ref = wiki_sources.fetch_topic(en_title)
                 if not ref or len(ref["text"]) < MIN_SOURCE_CHARS:
                     continue
