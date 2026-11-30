@@ -48,6 +48,18 @@ def build_summary_message(story: dict, source_url: str) -> str:
     lines = ["<b>📋 5W1H सारांश</b>"]
     for key, label in FIVE_W_LABELS:
         lines.append(f"<b>{label}:</b> {html.escape(str(five.get(key) or '—'))}")
+    context = story.get("context") or {}
+    context_lines = [f"<b>पार्श्वभूमी:</b> {html.escape(context['background'])}"] if context.get("background") else []
+    if context.get("timeline"):
+        context_lines.append("<b>घटनाक्रम:</b> " + html.escape(" → ".join(context["timeline"])))
+    if context.get("comparison"):
+        context_lines.append(f"<b>तुलना:</b> {html.escape(context['comparison'])}")
+    if context.get("consequence"):
+        context_lines.append(f"<b>परिणाम:</b> {html.escape(context['consequence'])}")
+    if context_lines:
+        lines += ["", "<b>🧭 संदर्भ</b>", *context_lines]
+    if story.get("desk_category"):
+        lines += ["", f"<b>🗂️ विभाग:</b> {html.escape(story['desk_category'])}"]
     if story.get("audio") is False:
         lines.append("")
         lines.append("<b>🔇 व्हॉइसओव्हर उपलब्ध नव्हता:</b> हा व्हिडिओ आवाजाशिवाय तयार झाला आहे.")
@@ -55,12 +67,12 @@ def build_summary_message(story: dict, source_url: str) -> str:
     lines.append(f"<b>🌐 मूळ स्रोत:</b> {html.escape(source_url or 'उपलब्ध नाही')}")
     lines.append("")
     lines.append(f"<b>▶️ Title (SEO):</b>\n<code>{html.escape(story.get('social_title', ''))}</code>")
-    description = f"{story.get('social_caption', '')}\n\n{CTA_TEXT}".strip()
+    hashtags = str(story.get("hashtags") or "").strip()
+    description = "\n\n".join(part for part in (story.get("social_caption", ""), CTA_TEXT, hashtags) if part).strip()
     lines.append(f"<b>Description:</b>\n<code>{html.escape(description)}</code>")
     keywords = ", ".join(story.get("seo_keywords") or [])
     if keywords:
         lines.append(f"<b>Keywords:</b>\n<code>{html.escape(keywords)}</code>")
-    lines.append(f"<b>Tags:</b>\n<code>{html.escape(story.get('hashtags', ''))}</code>")
     credits = story.get("media_credits") or []
     if credits:
         lines.append("")

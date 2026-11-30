@@ -80,6 +80,9 @@ def topic_reports(topic: str, urls: list[str] | None = None, limit: int = 4) -> 
     return found
 
 
+MIN_TOPIC_CHARS = 2400  # a shorter Wikipedia text is topped up with news reports about the same topic
+
+
 def topic_sources(topic: str, urls: list[str] | None = None, limit: int = 4) -> tuple[str, list[str]]:
     """The reference text for ``topic`` as one labelled text for the writer, and the urls used: Wikipedia first (Marathi and
     English), then the person's own article links; a news search only when that is still too little."""
@@ -92,8 +95,9 @@ def topic_sources(topic: str, urls: list[str] | None = None, limit: int = 4) -> 
         parts.append(wiki["text"])
         used += wiki["urls"]
     own = [r for r in topic_reports(topic, urls, limit) if r[1] in (urls or [])] if urls else []
-    if not wiki and not own:
-        own = topic_reports(topic, urls, limit)  # no Wikipedia page and no links: fall back to a news search
+    thin = len(wiki["text"]) < MIN_TOPIC_CHARS if wiki else True
+    if thin and not own:
+        own = topic_reports(topic, urls, limit)  # no/short Wikipedia page and no links: add a news search about THIS topic
     for i, (host, url, text) in enumerate(own, 1):
         parts.append(f"[Report {i} from {host}]\n{text}")
         used.append(url)

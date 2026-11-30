@@ -37,6 +37,18 @@ def short_text(text: str, max_words: int = MAX_WORDS, max_chars: int = MAX_CHARS
     return " ".join(out).strip(" ,.;:-–—") or str(text or "")[:max_chars]
 
 
+PHOTO_STYLES = ("bold", "alert")  # the styles that show a photo
+
+
+def styles_for(kind: str, has_photo: bool) -> list[str]:
+    """Style order for a video. With a real photo of the topic, the photo styles come first so the uploaded thumbnail
+    shows the subject itself instead of abstract rings or a giant question mark."""
+    styles = list(STYLES.get(kind, STYLES["reel"]))
+    if has_photo:
+        styles.sort(key=lambda st: st not in PHOTO_STYLES)  # stable: photo styles first
+    return styles
+
+
 def variant_props(style: str, text: str, tag: str = "", figure: str = "", photo: str | None = None, hue: int = 0) -> dict:
     return {
         "text": short_text(text),
@@ -53,7 +65,7 @@ def render_variants(kind: str, text: str, tag: str = "", figure: str = "", photo
     """Render up to ``count`` variants; returns the paths that were made (first = the one to upload). Never raises."""
     THUMB_DIR.mkdir(parents=True, exist_ok=True)
     made: list[Path] = []
-    for style, step in list(zip(STYLES.get(kind, STYLES["reel"]), HUE_STEPS))[:count]:
+    for style, step in list(zip(styles_for(kind, bool(photo)), HUE_STEPS))[:count]:
         props = variant_props(style, text, tag, figure, photo, base_hue + step)
         props_file = PUBLIC_DIR / f"thumb_{style}.json"
         out = THUMB_DIR / f"{name or kind}-{style}.jpg"

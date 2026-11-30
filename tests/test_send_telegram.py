@@ -27,7 +27,7 @@ def test_video_is_sent_without_a_caption_and_with_its_real_size(monkeypatch, tmp
     assert all("caption" not in d for d in videos)
     assert (videos[0]["width"], videos[0]["height"]) == (1080, 1920) and (videos[1]["width"], videos[1]["height"]) == (1920, 1080)
     messages = [d for u, d in sent if u.endswith("/sendMessage")]
-    assert len(messages) == 2 and all("Title (SEO)" in m["text"] and "Tags" in m["text"] for m in messages)
+    assert len(messages) == 2 and all("Title (SEO)" in m["text"] and "#MahaSpark" in m["text"] for m in messages)
 
 
 def test_missing_credentials_raise(monkeypatch):

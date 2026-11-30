@@ -292,15 +292,31 @@ def key_figure(ex: dict) -> str:
 # ----- run ---------------------------------------------------------------------------------------
 
 
+def topic_candidates(known: set[str]):
+    """Topics to try, in order: what viewers asked for (``data/audience.json`` explainer_requests, unused ones), then the
+    topic bank. Yields (group, category, topic)."""
+    import editorial_desk
+
+    for topic in editorial_desk.load_audience()["explainer_requests"]:
+        yield "request", "audience", str(topic).strip()
+    yield from topic_bank.pick(None, known)
+
+
+def _already_used(ref: dict, known: set[str]) -> bool:
+    return wiki_sources.page_url("en", ref["title"]).lower() in known or ref["url"].lower() in known
+
+
 def pick_story(known: set[str], deadline: float):
     """First unused topic of the bank (Maharashtra and general knowledge, categories rotating) whose Wikipedia text is
     rich enough to explain."""
-    for _group, category, en_title in topic_bank.pick(None, known):
+    for _group, category, en_title in topic_candidates(known):
         if time.time() > deadline:
             break
         ref = wiki_sources.fetch_topic(en_title)
         if not ref or len(ref["text"]) < MIN_SOURCE_CHARS:
             print(f"⏭️ Too little reference text: {en_title}")
+            continue
+        if _group == "request" and _already_used(ref, known):
             continue
         try:
             ex = write_explainer(ref["title"], category, ref["text"], ref["url"])
@@ -311,7 +327,7 @@ def pick_story(known: set[str], deadline: float):
             print(f"⏭️ Not used (fact-check still flags: {ex['fact_notes'][0][:90]}): {en_title}")
             continue
         ex["source"]["urls"] = ref["urls"]
-        ex["source"]["url"] = wiki_sources.page_url("en", en_title)  # the bank key, so a redirect never repeats a topic
+        ex["source"]["url"] = wiki_sources.page_url("en", ref["title"] if _group == "request" else en_title)  # the bank key, so a redirect never repeats a topic
         return ex
     return None
 
@@ -349,7 +365,7 @@ def finish(ex: dict, queue, skip_render: bool, skip_upload: bool, skip_telegram:
             video_url = youtube_upload.upload_video(LONG_PATH, ex["title"], manual_kit.safe_description(build_description, ex.get("social_caption") or ex["title"], ex, props), build_tags(ex))
             uploaded = True
             print(f"▶️ Uploaded: {video_url}")
-            thumb = longform.render_thumbnail("explainer", ex.get("thumb_text") or scenes[0]["headline"], EXPLAINER_THUMB_TAG, key_figure(ex), props["bg_hue"])
+            thumb = longform.render_thumbnail("explainer", ex.get("thumb_text") or scenes[0]["headline"], EXPLAINER_THUMB_TAG, key_figure(ex), props["bg_hue"], longform.lead_photo(props))
             if thumb:
                 try:
                     youtube_upload.set_thumbnail(video_url, thumb)
@@ -391,6 +407,17 @@ def _connect_log():
         return None, set()
 
 
+def _topic_failed(topic: str, reason: str) -> int:
+    """Report a failed custom-topic draft (log + Telegram). There is deliberately no fallback to another topic."""
+    message = f"'{topic}' साठी स्क्रिप्ट तयार झाली नाही: {reason[:300]}\nदुसरा विषय आपोआप निवडलेला नाही. लिंक जोडून किंवा विषयाचे नाव बदलून पुन्हा प्रयत्न करा."
+    print(f"❌ {message}")
+    try:
+        send_telegram.send_message(message)
+    except Exception:  # noqa: BLE001
+        pass
+    return 1
+
+
 def draft_main(argv: list[str]) -> int:
     """Write the script (for YOUR topic, or the next unused bank topic) to a .txt for you to edit and approve."""
     parser = argparse.ArgumentParser(prog="explainer.py draft", description="Write an explainer script as a .txt for approval.")
@@ -401,29 +428,34 @@ def draft_main(argv: list[str]) -> int:
     key_url = ""
     try:
         if topic:
+            # YOUR topic is never swapped for a bank topic: on any failure the run stops and says why.
             text, urls = drafts.topic_sources(topic, [u for u in args.url if u])
-            if len(text) < MIN_SOURCE_CHARS // 2:
-                print(f"❌ Found only {len(text)} characters of reference text about this topic. Add article links with --url.")
-                return 1
+            if len(text) < MIN_SOURCE_CHARS:
+                return _topic_failed(topic, f"only {len(text)} characters of reference text were found (about {MIN_SOURCE_CHARS} are needed). "
+                                            "Add 1-3 article links in the 'url' field, or give the topic as its Wikipedia title.")
             ex = write_explainer(topic, "", text, "\n".join(urls))
         else:
             known = _connect_log()[1]
             ex = None
-            for _group, category, en_title in topic_bank.pick(None, known):
+            for _group, category, en_title in topic_candidates(known):
                 ref = wiki_sources.fetch_topic(en_title)
                 if not ref or len(ref["text"]) < MIN_SOURCE_CHARS:
+                    continue
+                if _group == "request" and _already_used(ref, known):
                     continue
                 try:
                     ex = write_explainer(ref["title"], category, ref["text"], ref["url"])
                 except (ContentRejected, ValueError, ContentFailed) as exc:
                     print(f"⏭️ Not used ({str(exc)[:90]}): {en_title}")
                     continue
-                key_url, urls = wiki_sources.page_url("en", en_title), ref["urls"]
+                key_url, urls = wiki_sources.page_url("en", ref["title"] if _group == "request" else en_title), ref["urls"]
                 break
             if not ex:
                 print("❌ No topic could be written right now. Run it again or give a --topic.")
                 return 1
     except (LLMUnavailableError, ContentFailed, ContentRejected, ValueError) as exc:
+        if topic:
+            return _topic_failed(topic, str(exc))
         print(f"❌ {exc}")
         return 1
     sources = list(dict.fromkeys(([key_url] if key_url else []) + urls))

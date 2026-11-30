@@ -40,11 +40,11 @@ def clean_extract(text: str) -> str:
     return re.sub(r"\n{2,}", "\n", text).strip()
 
 
-def fetch_extract(title: str, lang: str = "en") -> dict | None:
+def fetch_extract(title: str, lang: str = "en", link_lang: str | None = None) -> dict | None:
     """{title, url, text, mr_title} of one article (redirects followed), or None when it does not exist or is stub-short."""
     try:
         data = _get(lang, {"action": "query", "prop": "extracts|langlinks", "explaintext": 1, "redirects": 1, "titles": title,
-                           "lllang": "mr", "lllimit": 1})
+                           "lllang": link_lang or ("en" if lang == "mr" else "mr"), "lllimit": 1})
         page = (data.get("query", {}).get("pages") or [{}])[0]
     except Exception as exc:  # noqa: BLE001 - one bad lookup must not stop the video
         print(f"⚠️ Wikipedia lookup failed for '{title}': {str(exc)[:100]}")
@@ -54,7 +54,7 @@ def fetch_extract(title: str, lang: str = "en") -> dict | None:
         return None
     links = page.get("langlinks") or []
     return {"title": page.get("title", title), "url": page_url(lang, page.get("title", title)), "text": text[:MAX_EXTRACT_CHARS],
-            "mr_title": links[0].get("title", "") if links else ""}
+            "mr_title": links[0].get("title", "") if links else "", "other_title": links[0].get("title", "") if links else ""}
 
 
 def search_title(query: str, lang: str = "en") -> str | None:
@@ -69,6 +69,8 @@ def search_title(query: str, lang: str = "en") -> str | None:
 def fetch_topic(topic: str, search: bool = True) -> dict | None:
     """The reference text of ``topic`` (an English Wikipedia title or any search words):
     {"title", "url", "urls", "text"} with the Marathi article added when one exists."""
+    if re.search(r"[\u0900-\u097F]", topic or ""):
+        return _fetch_marathi_topic(topic, search)
     en = fetch_extract(topic, "en")
     if not en and search:
         found = search_title(topic, "en")
@@ -83,6 +85,24 @@ def fetch_topic(topic: str, search: bool = True) -> dict | None:
             parts.insert(0, f"[Marathi Wikipedia: {mr['title']}] (use these Marathi names and terms)\n{mr['text']}")
             urls.append(mr["url"])
     return {"title": en["title"], "url": en["url"], "urls": urls, "text": "\n\n".join(parts)}
+
+
+def _fetch_marathi_topic(topic: str, search: bool) -> dict | None:
+    """A topic typed in Marathi: look it up on Marathi Wikipedia (exact title, then search), follow its English link for the
+    full article, and use the Marathi article alone when there is no English one. Never a different topic."""
+    mr = fetch_extract(topic, "mr")
+    if not mr and search:
+        found = search_title(topic, "mr")
+        mr = fetch_extract(found, "mr") if found else None
+    if not mr:
+        return None
+    en = fetch_extract(mr["other_title"], "en") if mr["other_title"] else None
+    parts = [f"[Marathi Wikipedia: {mr['title']}] (use these Marathi names and terms)\n{mr['text']}"]
+    urls = [mr["url"]]
+    if en:
+        parts.append(f"[English Wikipedia: {en['title']}]\n{en['text']}")
+        urls.insert(0, en["url"])
+    return {"title": (en or mr)["title"], "url": urls[0], "urls": urls, "text": "\n\n".join(parts)}
 
 
 def credit_line(urls: list[str]) -> str:

@@ -264,11 +264,20 @@ def render(output: Path = LONG_PATH, crf: int = 24) -> None:
         raise RuntimeError(f"Remotion render failed with exit code {result.returncode}")
 
 
-def render_thumbnail(kind: str, text: str, tag: str, figure: str = "", hue: int = 0) -> Path | None:
+def lead_photo(props: dict) -> str | None:
+    """The topic's lead photo (first scene's media, a path under remotion/public) for the thumbnail, or None."""
+    for scene in props.get("scenes") or []:
+        media = scene.get("media") or {}
+        if media.get("file"):
+            return media["file"]
+    return None
+
+
+def render_thumbnail(kind: str, text: str, tag: str, figure: str = "", hue: int = 0, photo: str | None = None) -> Path | None:
     """Thumbnail variants (see thumbnails.py). Returns the one to upload (the first), or None. Best effort."""
     import thumbnails
 
-    made = thumbnails.render_variants(kind, text, tag, figure, base_hue=hue, name=f"long-{kind}")
+    made = thumbnails.render_variants(kind, text, tag, figure, photo, base_hue=hue, name=f"long-{kind}")
     return made[0] if made else None
 
 
