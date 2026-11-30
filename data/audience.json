@@ -1,0 +1,6 @@
+{
+  "_help": "Edit this file to steer what MahaSpark covers. category_weights: 1.0 = normal, above = more of it. topic_boosts: words your audience asks for (comments, Telegram replies); a story whose headline holds one gets a boost of the given size (0-0.3). explainer_requests: topics viewers asked for; the automatic explainer takes the first unused one before the topic bank.",
+  "category_weights": {"politics": 1.0, "crime": 1.0, "government": 1.0, "public": 1.0},
+  "topic_boosts": {},
+  "explainer_requests": []
+}

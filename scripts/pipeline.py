@@ -39,11 +39,44 @@ MAX_STORIES_PER_RUN = int(os.getenv("MAX_STORIES_PER_RUN", "2") or "2")  # match
 RUN_BUDGET_SECONDS = int(os.getenv("RUN_BUDGET_SECONDS", "1800") or "1800")  # no new story is started after this
 
 
+DESK_ENABLED = os.getenv("EDITORIAL_DESK", "1") != "0"  # RSS = discovery: rank by the editorial desk before queueing
+
+
+def desk_candidates(queue: SheetQueue, candidates: list, known: set[str]) -> list:
+    """Candidates the editorial desk accepts, best first (four core categories, demand, impact, freshness, explanatory
+    potential). Rejections are logged. A desk failure falls back to the plain feed order."""
+    import editorial_desk
+
+    try:
+        try:
+            recent = [title for title, _url in dedup.recent_history(queue)]
+        except Exception as exc:  # noqa: BLE001 - history is a nicety for the desk
+            print(f"ℹ️ Desk could not read recent stories ({str(exc)[:80]}).")
+            recent = []
+        scored = editorial_desk.evaluate(candidates, recent)
+    except Exception as exc:  # noqa: BLE001
+        print(f"⚠️ Editorial desk skipped: {type(exc).__name__}: {str(exc)[:120]}")
+        return candidates
+    accepted = []
+    for item in scored:
+        if item.rejected:
+            print(f"🗞️ Desk rejected ({item.rejected}): {item.candidate.title[:60]}")
+        elif item.candidate.raw_input.lower() in known or item.candidate.title.lower() in known:
+            continue
+        else:
+            print(f"🗞️ Desk: {editorial_desk.category_label(item.category)} | score {item.score} | {item.coverage} publisher(s) | {item.candidate.title[:60]}")
+            accepted.append(item.candidate)
+    return accepted
+
+
 def queue_new_items(queue: SheetQueue, max_items: int = MAX_NEW_ITEMS_PER_RUN) -> int:
     known = queue.known_keys()
     added = checked = 0
     print("🔍 Scanning RSS feeds for Maharashtra and national updates...")
-    for candidate in fetch_news.iter_candidates():
+    found = list(fetch_news.iter_candidates())
+    if DESK_ENABLED:
+        found = desk_candidates(queue, found, known)
+    for candidate in found:
         if added >= max_items or checked >= MAX_CANDIDATES_TO_CHECK:
             break
         raw = candidate.raw_input
@@ -288,6 +321,12 @@ def run_scheduled() -> int:
                 print(f"⚠️ Duplicate check skipped: {type(exc).__name__}: {str(exc)[:160]}")
             article = fetch_news.enrich_thin_source(title, summary, article, source_url)
             story = produce_reel(title, summary, article, source_url)
+            try:
+                import editorial_desk
+
+                story["desk_category"] = editorial_desk.category_label(editorial_desk.classify(title, summary))
+            except Exception:  # noqa: BLE001 - a label only
+                pass
             queue.write_story(row.index, story)
             status_note = deliver(story, source_url) + upload_reel_to_youtube(queue, story) + post_reel_to_instagram(story) + post_reel_to_facebook(story)
             queue.set_status(row.index, DONE, status_note)

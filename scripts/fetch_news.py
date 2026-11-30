@@ -40,6 +40,8 @@ class Candidate:
     title: str
     summary: str
     link: str
+    feed: str = ""  # which feed it came from (the desk counts distinct publishers)
+    age_hours: float | None = None  # None when the feed gives no time
 
     @property
     def raw_input(self) -> str:
@@ -87,6 +89,17 @@ def is_stale(entry, now=None, max_hours: float | None = None) -> bool:
     return now - published > limit
 
 
+def _age_hours(entry, now=None) -> float | None:
+    import calendar
+    import time as _time
+
+    stamp = entry.get("published_parsed") or entry.get("updated_parsed")
+    if not stamp:
+        return None
+    now = _time.time() if now is None else now
+    return max(0.0, (now - calendar.timegm(stamp)) / 3600)
+
+
 def iter_candidates(feeds: list[str] | None = None, per_feed: int = 5):
     """Yield candidates feed by feed, newest first. Feed errors are reported and skipped."""
     import feedparser  # imported lazily so the other helpers are testable without it
@@ -112,6 +125,8 @@ def iter_candidates(feeds: list[str] | None = None, per_feed: int = 5):
                 title=title,
                 summary=summary,
                 link=(entry.get("link") or "").strip(),
+                feed=urlparse(feed_url).netloc,
+                age_hours=_age_hours(entry),
             )
 
 

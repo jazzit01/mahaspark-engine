@@ -13,6 +13,14 @@ class FakeQueue:
         self.added.append((raw, url))
 
 
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _no_desk(monkeypatch):
+    monkeypatch.setattr(pipeline, "DESK_ENABLED", False)  # these tests are about readable articles, not ranking
+
+
 def candidates(n):
     return [fetch_news.Candidate(f"शीर्षक {i}", "सारांश", f"https://news.google.com/rss/articles/{i}") for i in range(n)]
 

@@ -70,6 +70,15 @@ class Motion(BaseModel):
     label: str = ""
 
 
+class ContextNotes(BaseModel):
+    """Original context built ONLY from the source: what came before, a short timeline, a comparison, the stated consequence."""
+
+    background: str = ""
+    timeline: list[str] = Field(default_factory=list)
+    comparison: str = ""
+    consequence: str = ""
+
+
 class Scene(BaseModel):
     headline: str = ""
     description: str = ""
@@ -85,6 +94,7 @@ class Story(BaseModel):
     visual_theme: ThemeName = "PrimeGridStudio"
     audio_mood: MoodName = "neutral"
     five_w_one_h: FiveWOneH = Field(default_factory=FiveWOneH)
+    context: ContextNotes = Field(default_factory=ContextNotes)
     scenes: list[Scene] = Field(default_factory=list)
     social_title: str = ""
     social_caption: str = ""
@@ -115,6 +125,11 @@ FORBIDDEN_PHRASES = [
     "अशा प्रकारे",
     "जाणून घ्या",
     "तुम्हाला माहिती आहे का",
+    # Editorial neutrality: loaded, sensational wording is never used in our own voice.
+    "खळबळजनक",
+    "सणसणाटी",
+    "लाजिरवाणे",
+    "निंदनीय",
 ]
 
 MIN_SOURCE_CHARS = 60  # headline + whatever context exists; a fuller article is better but not required
@@ -164,6 +179,38 @@ def check_offices(text: str) -> None:
     message = office_error(text)
     if message:
         raise ValueError(message)
+
+
+CONTEXT_MAX_CHARS = 160
+CONTEXT_MIN_SUPPORT = 0.6  # share of a context line's content words that must appear in the source
+CONTEXT_MAX_TIMELINE = 4
+
+
+def _content_words(text: str) -> set[str]:
+    return {w for w in re.findall(r"[\u0900-\u097Fa-zA-Z0-9]+", str(text or "").lower()) if len(w) >= 3}
+
+
+def context_supported(line: str, source_text: str) -> bool:
+    """True when a context line is backed by the source: its numbers are in the source, nothing banned or loaded is in it,
+    and most of its words come from the source (context is arranged from the reporting, never from memory)."""
+    line = re.sub(r"\s+", " ", str(line or "")).strip()
+    if not 8 <= len(line) <= CONTEXT_MAX_CHARS or find_forbidden(line) or office_error(line):
+        return False
+    allowed = source_numbers(source_text)
+    if any(n not in allowed for n in source_numbers(line)):
+        return False
+    words = _content_words(line)
+    return bool(words) and len(words & _content_words(source_text)) / len(words) >= CONTEXT_MIN_SUPPORT
+
+
+def clean_context(raw, source_text: str) -> dict:
+    """Background / timeline / comparison / consequence, each kept only when ``context_supported``. Dropped silently
+    (no repair churn): a story without context is still a valid story."""
+    raw = raw if isinstance(raw, dict) else {}
+    keep = lambda value: re.sub(r"\s+", " ", str(value or "")).strip() if context_supported(value, source_text) else ""  # noqa: E731
+    timeline = [keep(x) for x in (raw.get("timeline") or [])[:CONTEXT_MAX_TIMELINE]]
+    return {"background": keep(raw.get("background")), "timeline": [x for x in timeline if x],
+            "comparison": keep(raw.get("comparison")), "consequence": keep(raw.get("consequence"))}
 
 
 def find_forbidden(text: str) -> str | None:
@@ -474,6 +521,7 @@ def validate_story(
         "bg_hue": pick_hue(source_text or narration, calm=chosen_theme not in STORY_TYPE_THEMES.values() and chosen_theme != "BreakingNewsStudio"),
         "audio_mood": mood if mood in AUDIO_MOODS else "neutral",
         "five_w_one_h": {k: str(five.get(k, "")).strip() for k in ("what", "when", "who", "where", "why", "how")},
+        "context": clean_context(data.get("context"), source_text),
         "tts_narration_script": narration,
         "scenes": scenes,
         "social_title": social_title,

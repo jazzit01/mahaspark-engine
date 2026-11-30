@@ -171,6 +171,17 @@ The video shows footage behind the text. Think like a video editor choosing b-ro
                                                                             with the named speaker
   A figure or quote that is not in the source is dropped automatically. Never invent or paraphrase for this.
 
+══════════ 8. ORIGINAL CONTEXT (explain, do not just repeat) ══════════
+A viewer should understand the story, not only hear it. Fill "context" ONLY from the source material, one short Marathi
+line each (at most 150 characters), and leave a field empty when the source does not support it:
+- "background": what led to this (an earlier decision, incident or demand that the source mentions).
+- "timeline": up to 4 lines in order, each a dated or sequenced step the source states ("आधी ... नंतर ...").
+- "comparison": a comparison the source itself makes (with an earlier year, another place, a limit or a norm).
+- "consequence": what this changes for people, ONLY if the source states it or a named person or institution says it;
+  attribute it by name. Never predict, never judge, never take a side.
+Use these lines in the scenes where they fit (a context scene after the hook is good), in the same neutral anchor voice.
+Context lines that are not backed by the source are dropped automatically. Report the positions of all sides.
+
 Before you answer, silently re-check: each scene has a filmable visual_query; public_figure is empty unless the rules above allow it; every fact is in the source; every number in a headline or
 description appears in the source; "tts_text" has no digits, Latin letters or symbols; no forbidden
 phrase appears anywhere; the hook is 8 to 12 words and leads with the strongest fact.
