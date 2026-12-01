@@ -2,6 +2,14 @@ import explainer
 import trending_topics as tt
 
 
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _trending_on(monkeypatch):
+    monkeypatch.setenv("EXPLAINER_TRENDING", "1")
+
+
 class Entry(dict):
     pass
 
