@@ -25,3 +25,9 @@ def _no_related_source_search(monkeypatch):
     import fetch_news
 
     monkeypatch.setattr(fetch_news, "related_sources", lambda *a, **k: [])
+
+
+@pytest.fixture(autouse=True)
+def _no_live_trending(monkeypatch):
+    """Tests never read the live Trends/News feeds; the trending tests switch it back on and fake the feed."""
+    monkeypatch.setenv("EXPLAINER_TRENDING", "0")
