@@ -316,7 +316,7 @@ Workflow `quiz.yml` step `stems` (same `file` input as produce; no upload, no Te
 
 - `scripts/publish_facebook.py` posts the 9:16 Shorts as Facebook Page Reels (Graph API `video_reels`: start -> rupload -> poll `status.video_status` -> finish `PUBLISHED`, `is_ai_generated: true`). Facebook Reels must be 9:16 and 3-90 s, so 16:9 videos are skipped (`reel_skip_reason`). `pipeline.post_reel_to_facebook` runs after Instagram, best effort (`Facebook: OK/FAIL ...` in the Sheet note); the caption is the same as Instagram's.
 - Off unless the repository VARIABLE `ENABLE_FACEBOOK` is exactly `true`. Secrets: `FACEBOOK_PAGE_ID`, `FACEBOOK_PAGE_ACCESS_TOKEN` (a Page access token with `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`; a long-lived one does not expire). Limit: 30 API posts per Page per 24 h.
-- **Instagram is paused**: `runner.yml` sets `ENABLE_INSTAGRAM: 'false'` on purpose. To resume, replace that line with `ENABLE_INSTAGRAM: ${{ vars.ENABLE_INSTAGRAM }}` and set the variable to `true`. The code in `publish_instagram.py` is unchanged.
+- **Instagram is resumed**: `runner.yml` passes `ENABLE_INSTAGRAM: ${{ vars.ENABLE_INSTAGRAM }}`; set the repository variable to `true` (and the secrets `INSTAGRAM_USER_ID`, `INSTAGRAM_ACCESS_TOKEN`) to post, set it to anything else to pause.
 - Not verified here (no network, no account): the live Meta calls; check the first run's `[Facebook]` log lines.
 
 ### Motion behind the headline (reels)
@@ -353,3 +353,8 @@ Workflow `quiz.yml` step `stems` (same `file` input as produce; no upload, no Te
 - Thumbnails: an explainer thumbnail uses the topic's lead photo (`longform.lead_photo`), photo styles first (`thumbnails.styles_for`); with no photo the old styles remain. Reels have no photos by design.
 - Telegram: the hashtags are now the last part of the Description block (no separate Tags block).
 - Not verified here (no network): live feed ranking, live Wikipedia lookups, the real thumbnail render with a photo. Check the first run's `🗞️ Desk` log lines.
+
+### Trending explainer (current topics)
+
+- `scripts/trending_topics.py` (no AI call) reads Google Trends India plus Google News feeds for India, world, Maharashtra, entertainment talk and upcoming events, ranks topics by distinct publishers + search traffic, drops rumours/opinion/clickbait and Savarkar, and caps 3 per kind. `explainer.trending_story` takes the first topic with at least two readable reports and writes it with `TRENDING_INSTRUCTION` (current event framing; every claim attributed; gossip/rumour never stated as fact; no private individuals, minors or victims). Order for the automatic explainer: viewer requests in `data/audience.json` -> trending -> topic bank. `EXPLAINER_TRENDING=0` restores the evergreen-only behaviour. Unattended runs drop a script the fact-checker still flags; `draft` keeps the notes for you. The draft-approval step stays: nothing is voiced until you approve.
+- Not verified here (no network): live Trends/News feeds and the quality of scripts from reports. Check the first draft before approving.
