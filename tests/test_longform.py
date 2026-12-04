@@ -386,6 +386,7 @@ def test_render_variants_returns_the_files_it_made_and_never_raises(monkeypatch,
         return Ok()
 
     monkeypatch.setattr(thumbnails.subprocess, "run", fake_run)
+    monkeypatch.setattr(thumbnails, "styles_for", lambda kind, has_photo, day=None: ["question", "alert", "paper"])
     made = thumbnails.render_variants("quiz", "पाणी योजना?", "आजची क्विझ")
     assert [p.stem.split("-")[-1] for p in made] == ["question", "paper"]  # the failed 'alert' variant is skipped
 

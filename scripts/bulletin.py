@@ -233,6 +233,16 @@ def add_photos(items: list[dict], out_dir: Path = BULLETIN_DIR) -> list[str]:
 # ----- 4. bulletin.json ------------------------------------------------------------------------
 
 
+BG_STYLES = ["lightlines", "skyline", "newsprint", "signal", "radar", "mosaic", "ribbon"]
+
+
+def pick_bg_style(seed_text: str) -> str:
+    """Background family of this bulletin (``remotion/src/bulletin/Backgrounds.tsx``), from a hash of its headlines."""
+    import zlib
+
+    return BG_STYLES[zlib.crc32(seed_text.encode("utf-8")) % len(BG_STYLES)]
+
+
 def assemble(items: list[dict], credits: list[str]) -> dict:
     """The props for the Remotion composition. Every start time is derived from the item durations."""
     cursor, entries = 0.0, []
@@ -255,6 +265,7 @@ def assemble(items: list[dict], credits: list[str]) -> dict:
         "items": entries,
         "outro_seconds": OUTRO_SECONDS,
         "bg_hue": editorial_engine.pick_hue(" ".join(e["headline"] for e in entries), calm=True),
+        "bg_style": pick_bg_style(" ".join(e["headline"] for e in entries)),
         "outro_start": round(cursor, 2),
         "total_seconds": round(cursor + OUTRO_SECONDS, 2),
         "credits": credits,

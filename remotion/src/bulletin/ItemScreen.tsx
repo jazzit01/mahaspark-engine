@@ -3,12 +3,21 @@ import {AbsoluteFill, Easing, Img, interpolate, spring, staticFile, useCurrentFr
 import {fontFamily} from '../fonts';
 import {COLORS, PHOTO_CUT, PHOTO_WIDTH, TEXT_LEFT, TEXT_WIDTH, TICKER_HEIGHT, TRANSITION_FRAMES, headlineSize} from './constants';
 import {LightLines} from './LightLines';
+import {MosaicTiles, NewsprintColumns, RadarSweep, RibbonFlow, SignalWaves, SkylineDusk} from './Backgrounds';
 import {BulletinItem} from './types';
 
 const PANEL_HEIGHT = 1080 - TICKER_HEIGHT;
 const CUT_CLIP = `polygon(${PHOTO_CUT}px 0, 100% 0, 100% 100%, 0 100%)`;
 
-const Background = LightLines;
+const BACKGROUNDS: Record<string, React.FC<{hue: number}>> = {
+  lightlines: LightLines,
+  skyline: SkylineDusk,
+  newsprint: NewsprintColumns,
+  signal: SignalWaves,
+  radar: RadarSweep,
+  mosaic: MosaicTiles,
+  ribbon: RibbonFlow,
+};
 
 /** Photo (Ken Burns) behind a diagonal gold cut line, or animated rings when no photo exists. */
 const Panel: React.FC<{item: BulletinItem; total: number}> = ({item, total}) => {
@@ -67,7 +76,8 @@ const Panel: React.FC<{item: BulletinItem; total: number}> = ({item, total}) => 
   );
 };
 
-export const ItemScreen: React.FC<{item: BulletinItem; frames: number; hue?: number}> = ({item, frames, hue = 0}) => {
+export const ItemScreen: React.FC<{item: BulletinItem; frames: number; hue?: number; bgStyle?: string}> = ({item, frames, hue = 0, bgStyle = 'lightlines'}) => {
+  const Background = BACKGROUNDS[bgStyle] ?? LightLines;
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const enter = (delay: number) => spring({frame: frame - delay, fps, config: {damping: 200, mass: 0.7}});
