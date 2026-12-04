@@ -17,10 +17,10 @@ from config import OUT_DIR, PUBLIC_DIR, REMOTION_DIR
 
 THUMB_DIR = OUT_DIR / "thumbs"
 STYLES = {  # first style is the one uploaded
-    "explainer": ["spotlight", "question", "paper", "bold"],
-    "quiz": ["question", "alert", "paper", "bold"],
-    "bulletin": ["spotlight", "bold", "alert", "paper"],
-    "reel": ["bold", "figure", "alert", "paper"],
+    "explainer": ["spotlight", "question", "duotone", "split", "plate", "paper", "bold"],
+    "quiz": ["question", "countdown", "alert", "split", "paper", "bold"],
+    "bulletin": ["spotlight", "plate", "bold", "split", "duotone", "alert", "paper"],
+    "reel": ["bold", "figure", "countdown", "alert", "split", "paper"],
 }
 HUE_STEPS = [0, 35, -40]
 MAX_WORDS, MAX_CHARS = 5, 34
@@ -37,19 +37,27 @@ def short_text(text: str, max_words: int = MAX_WORDS, max_chars: int = MAX_CHARS
     return " ".join(out).strip(" ,.;:-–—") or str(text or "")[:max_chars]
 
 
-PHOTO_STYLES = ("spotlight", "bold", "alert", "paper")  # the styles that show a photo
-NEEDS_PHOTO = ("spotlight",)  # shown only when a real photo exists
+PHOTO_STYLES = ("spotlight", "plate", "duotone", "split", "bold", "alert", "paper")  # the styles that show a photo
+NEEDS_PHOTO = ("spotlight", "plate", "duotone")  # shown only when a real photo exists
 
 
-def styles_for(kind: str, has_photo: bool) -> list[str]:
+def styles_for(kind: str, has_photo: bool, day: int | None = None) -> list[str]:
     """Style order for a video. With a real photo of the topic, the photo styles come first so the uploaded thumbnail
     shows the subject itself instead of abstract rings or a giant question mark."""
     styles = list(STYLES.get(kind, STYLES["reel"]))
     if not has_photo:
         styles = [st for st in styles if st not in NEEDS_PHOTO]
     else:
-        styles.sort(key=lambda st: st not in ("spotlight", "bold", "alert"))  # stable: the photo-led styles first
-    return styles
+        styles.sort(key=lambda st: st not in ("spotlight", "plate", "duotone", "bold", "alert"))  # stable: photo-led styles first
+    # the first style (the one uploaded) stays steady per kind; the other variants rotate daily so the folder and
+    # Test & compare see different looks over time
+    import datetime
+
+    first, rest = styles[:1], styles[1:]
+    if rest:
+        shift = (datetime.date.today().toordinal() if day is None else day) % len(rest)
+        rest = rest[shift:] + rest[:shift]
+    return first + rest
 
 
 def variant_props(style: str, text: str, tag: str = "", figure: str = "", photo: str | None = None, hue: int = 0) -> dict:
