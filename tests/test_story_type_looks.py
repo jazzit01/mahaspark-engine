@@ -50,3 +50,27 @@ def test_remotion_side_is_registered_and_deterministic():
         source = (ROOT / f"remotion/src/studios/{name}.tsx").read_text(encoding="utf-8")
         assert "Math.random" not in source and "Date.now" not in source  # a render must be repeatable frame by frame
         assert f"export const {name}" in source
+
+
+def test_new_studios_are_registered_everywhere():
+    import re
+    from pathlib import Path
+
+    import editorial_engine as ee
+
+    root = Path(__file__).resolve().parent.parent / "remotion" / "src"
+    new = ["ControlRoomStudio", "PrintEditionStudio", "GlobeArcsStudio", "DawnBroadcastStudio"]
+    for name in new:
+        assert (root / "studios" / f"{name}.tsx").exists()
+        for registry in ("types.ts", "theme.ts", "studios/index.ts"):
+            assert name in (root / registry).read_text(encoding="utf-8"), (name, registry)
+    assert ee.STORY_TYPE_THEMES["government"] == "PrintEditionStudio" and ee.STORY_TYPE_THEMES["world"] == "GlobeArcsStudio"
+    assert {"ControlRoomStudio", "DawnBroadcastStudio"} <= set(ee.CALM_THEMES)
+
+
+def test_government_and_world_stories_get_their_own_looks():
+    import editorial_engine as ee
+
+    assert ee.story_type("", "मंत्रिमंडळाने नवा अध्यादेश मंजूर केला", "neutral") == "government"
+    assert ee.story_type("जागतिक", "अमेरिका आणि चीन यांच्यात चर्चा", "neutral") == "world"
+    assert ee.story_type("", "आमदार निवडणूक", "neutral") == "politics"  # the older kinds still win a tie

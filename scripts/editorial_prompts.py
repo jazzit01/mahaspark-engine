@@ -11,6 +11,8 @@ THEMES = {
     "BreakingNewsStudio": "urgent or grave events: accidents, disasters, deaths, major crime, sudden political shocks, alerts",
     "DataTelemetryStudio": "numbers-driven stories: budgets, markets, surveys, statistics, technology, weather and agriculture data",
     "GlassNewsroomDepth": "feature-style, human-interest, sports, festivals, achievements, welfare and positive developments",
+    "ControlRoomStudio": "live-desk look for developing stories, technology, infrastructure and city updates",
+    "DawnBroadcastStudio": "warm morning look for Maharashtra culture, farmers, festivals and hopeful developments",
 }
 
 AUDIO_MOODS = {

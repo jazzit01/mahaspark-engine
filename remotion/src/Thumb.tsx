@@ -3,7 +3,7 @@ import {AbsoluteFill, Img, staticFile} from 'remotion';
 import {fontFamily} from './fonts';
 import {COLORS} from './bulletin/constants';
 
-export type ThumbStyle = 'bold' | 'question' | 'figure' | 'alert';
+export type ThumbStyle = 'bold' | 'question' | 'figure' | 'alert' | 'spotlight' | 'paper';
 
 export type ThumbProps = {
   /** The punchy line: at most about 5 words (a question or the hook), never the whole headline. */
@@ -32,7 +32,7 @@ const Words: React.FC<{text: string; size: number}> = ({text, size}) => {
   const words = text.split(' ').filter(Boolean);
   const gold = words.length > 3 ? 2 : 1;
   return (
-    <div style={{fontWeight: 800, fontSize: size, lineHeight: 1.12, color: COLORS.white, textShadow: '0 6px 30px rgba(0,0,0,0.65)', textWrap: 'balance'} as React.CSSProperties}>
+    <div style={{fontWeight: 800, fontSize: size, lineHeight: 1.12, color: COLORS.white, textShadow: '0 6px 30px rgba(0,0,0,0.65)', textWrap: 'balance', WebkitTextStroke: '7px rgba(4,10,24,0.85)', paintOrder: 'stroke fill'} as React.CSSProperties}>
       {words.map((w, i) => (
         <span key={i} style={{color: i >= words.length - gold ? COLORS.gold : COLORS.white}}>
           {w}{' '}
@@ -143,6 +143,47 @@ const Alert: React.FC<ThumbProps> = ({text, tag, photo, hue = 0}) => {
   );
 };
 
+
+/** Full-bleed photo of the subject under a dark gradient, the line big at the bottom. Falls back to Bold with no photo. */
+const Spotlight: React.FC<ThumbProps> = (props) => {
+  const {text, tag, photo} = props;
+  if (!photo) return <Bold {...props} />;
+  return (
+    <AbsoluteFill style={{fontFamily, background: '#050a16'}}>
+      <Img src={staticFile(photo.src)} style={{position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: 'saturate(1.18) contrast(1.08) brightness(1.04)'}} />
+      <AbsoluteFill style={{background: 'linear-gradient(180deg, rgba(5,10,22,0.45) 0%, rgba(5,10,22,0) 28%, rgba(5,10,22,0.55) 58%, rgba(5,10,22,0.94) 100%)'}} />
+      <Logo />
+      <div style={{position: 'absolute', left: 52, right: 52, bottom: 150, display: 'flex', alignItems: 'flex-end'}}>
+        <Words text={text} size={Math.min(textSize(text, 'wide'), 150)} />
+      </div>
+      <Tag tag={tag} />
+    </AbsoluteFill>
+  );
+};
+
+/** Newspaper front-page look: dark masthead band, ivory page, huge black headline with the focus word in red. */
+const Paper: React.FC<ThumbProps> = ({text, tag, photo}) => {
+  const words = text.split(' ').filter(Boolean);
+  const size = Math.min(textSize(text, photo ? 'narrow' : 'wide'), 150);
+  return (
+    <AbsoluteFill style={{fontFamily, background: '#F4EFE3'}}>
+      <div style={{position: 'absolute', left: 0, right: 0, top: 0, height: 150, background: '#0B1530', borderBottom: `10px solid ${COLORS.gold}`}} />
+      <Logo />
+      <div style={{position: 'absolute', left: 52, top: 190, width: photo ? 700 : 1176, bottom: 150, display: 'flex', alignItems: 'center'}}>
+        <div style={{fontWeight: 800, fontSize: size, lineHeight: 1.12, color: '#0B1530', textWrap: 'balance'} as React.CSSProperties}>
+          {words.map((w, i) => (
+            <span key={i} style={{color: i >= words.length - 1 ? '#C8102E' : '#0B1530', borderBottom: i >= words.length - 1 ? '10px solid #C8102E' : undefined}}>
+              {w}{' '}
+            </span>
+          ))}
+        </div>
+      </div>
+      {photo ? <Img src={staticFile(photo.src)} style={{position: 'absolute', right: 40, top: 190, width: 470, height: 380, objectFit: 'cover', border: '8px solid #0B1530', filter: 'grayscale(0.15) contrast(1.08)'}} /> : null}
+      <Tag tag={tag} />
+    </AbsoluteFill>
+  );
+};
+
 export const MahaSparkThumbnail: React.FC<ThumbProps> = (props) => {
   switch (props.style) {
     case 'question':
@@ -151,6 +192,10 @@ export const MahaSparkThumbnail: React.FC<ThumbProps> = (props) => {
       return <Figure {...props} />;
     case 'alert':
       return <Alert {...props} />;
+    case 'spotlight':
+      return <Spotlight {...props} />;
+    case 'paper':
+      return <Paper {...props} />;
     default:
       return <Bold {...props} />;
   }

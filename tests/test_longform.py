@@ -387,7 +387,7 @@ def test_render_variants_returns_the_files_it_made_and_never_raises(monkeypatch,
 
     monkeypatch.setattr(thumbnails.subprocess, "run", fake_run)
     made = thumbnails.render_variants("quiz", "पाणी योजना?", "आजची क्विझ")
-    assert [p.stem.split("-")[-1] for p in made] == ["question", "bold"]  # the failed 'alert' variant is skipped
+    assert [p.stem.split("-")[-1] for p in made] == ["question", "paper"]  # the failed 'alert' variant is skipped
 
 
 def test_explainer_thumb_text_is_kept_only_when_short_and_backed_by_the_source():
