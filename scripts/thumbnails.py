@@ -17,10 +17,10 @@ from config import OUT_DIR, PUBLIC_DIR, REMOTION_DIR
 
 THUMB_DIR = OUT_DIR / "thumbs"
 STYLES = {  # first style is the one uploaded
-    "explainer": ["question", "bold", "figure"],
-    "quiz": ["question", "alert", "bold"],
-    "bulletin": ["bold", "alert", "figure"],
-    "reel": ["bold", "figure", "alert"],
+    "explainer": ["spotlight", "question", "paper", "bold"],
+    "quiz": ["question", "alert", "paper", "bold"],
+    "bulletin": ["spotlight", "bold", "alert", "paper"],
+    "reel": ["bold", "figure", "alert", "paper"],
 }
 HUE_STEPS = [0, 35, -40]
 MAX_WORDS, MAX_CHARS = 5, 34
@@ -37,15 +37,18 @@ def short_text(text: str, max_words: int = MAX_WORDS, max_chars: int = MAX_CHARS
     return " ".join(out).strip(" ,.;:-–—") or str(text or "")[:max_chars]
 
 
-PHOTO_STYLES = ("bold", "alert")  # the styles that show a photo
+PHOTO_STYLES = ("spotlight", "bold", "alert", "paper")  # the styles that show a photo
+NEEDS_PHOTO = ("spotlight",)  # shown only when a real photo exists
 
 
 def styles_for(kind: str, has_photo: bool) -> list[str]:
     """Style order for a video. With a real photo of the topic, the photo styles come first so the uploaded thumbnail
     shows the subject itself instead of abstract rings or a giant question mark."""
     styles = list(STYLES.get(kind, STYLES["reel"]))
-    if has_photo:
-        styles.sort(key=lambda st: st not in PHOTO_STYLES)  # stable: photo styles first
+    if not has_photo:
+        styles = [st for st in styles if st not in NEEDS_PHOTO]
+    else:
+        styles.sort(key=lambda st: st not in ("spotlight", "bold", "alert"))  # stable: the photo-led styles first
     return styles
 
 

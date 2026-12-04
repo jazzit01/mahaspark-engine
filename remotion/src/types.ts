@@ -14,7 +14,11 @@ export type ThemeName =
   | 'SkyWeatherStudio'
   | 'SpeedStripesStudio'
   | 'MarketLinesStudio'
-  | 'PulseCareStudio';
+  | 'PulseCareStudio'
+  | 'ControlRoomStudio'
+  | 'PrintEditionStudio'
+  | 'GlobeArcsStudio'
+  | 'DawnBroadcastStudio';
 
 export type AudioMood = 'serious' | 'crime' | 'breaking' | 'upbeat' | 'neutral';
 

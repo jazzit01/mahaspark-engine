@@ -117,8 +117,9 @@ def test_marathi_topic_is_looked_up_on_marathi_wikipedia(monkeypatch):
 
 
 def test_a_real_photo_puts_the_photo_styles_first():
-    assert thumbnails.styles_for("explainer", False)[0] == "question"
-    assert thumbnails.styles_for("explainer", True)[0] in thumbnails.PHOTO_STYLES
+    assert thumbnails.styles_for("explainer", False)[0] == "question"  # no photo: the photo-only style is dropped
+    assert "spotlight" not in thumbnails.styles_for("explainer", False)
+    assert thumbnails.styles_for("explainer", True)[0] == "spotlight"
 
 
 def test_telegram_description_carries_the_hashtags_and_context():
@@ -126,3 +127,13 @@ def test_telegram_description_carries_the_hashtags_and_context():
              "context": {"background": "आधीचा निर्णय", "timeline": ["अ", "ब"]}, "desk_category": "शासकीय निर्णय"}
     text = send_telegram.build_summary_message(story, "https://s")
     assert "#MahaSpark #News</code>" in text and "Tags:" not in text and "आधीचा निर्णय" in text and "शासकीय निर्णय" in text
+
+
+def test_every_thumbnail_style_exists_in_the_composition():
+    from pathlib import Path
+
+    tsx = (Path(thumbnails.__file__).parent.parent / "remotion" / "src" / "Thumb.tsx").read_text(encoding="utf-8")
+    used = {s for styles in thumbnails.STYLES.values() for s in styles}
+    for style in used:
+        assert f"'{style}'" in tsx, style
+    assert all(len(v) >= 3 for v in thumbnails.STYLES.values())

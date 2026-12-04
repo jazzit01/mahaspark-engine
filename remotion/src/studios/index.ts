@@ -16,6 +16,10 @@ import {SpeedStripesStudio} from './SpeedStripesStudio';
 import {MarketLinesStudio} from './MarketLinesStudio';
 import {PulseCareStudio} from './PulseCareStudio';
 import {PrimeGridStudio} from './PrimeGridStudio';
+import {ControlRoomStudio} from './ControlRoomStudio';
+import {PrintEditionStudio} from './PrintEditionStudio';
+import {GlobeArcsStudio} from './GlobeArcsStudio';
+import {DawnBroadcastStudio} from './DawnBroadcastStudio';
 
 /** story.json's visual_theme selects which studio motion background is rendered. */
 export const STUDIOS: Record<ThemeName, React.FC> = {
@@ -35,6 +39,10 @@ export const STUDIOS: Record<ThemeName, React.FC> = {
   SpeedStripesStudio,
   MarketLinesStudio,
   PulseCareStudio,
+  ControlRoomStudio,
+  PrintEditionStudio,
+  GlobeArcsStudio,
+  DawnBroadcastStudio,
 };
 
 export const getStudio = (theme: string): React.FC =>
