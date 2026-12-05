@@ -1,0 +1,66 @@
+# MahaSpark explainer script. Edit anything, save, then run:
+#   python scripts/explainer.py produce <this file>
+# Lines starting with # are ignored. Each scene:
+#   THUMB (top of file): 3-5 punchy words for the YouTube thumbnail, for example a question
+#   HEADLINE: big text on screen        SUBTITLE: small line under it (optional)
+#   SPEECH: what the anchor says (digits are fine; the voice spells them in Marathi)
+#   ITEMS: one per line:  - text on screen | value (optional) | word to appear on (optional)
+# Scene kinds: title, points, steps, compare, timeline, stat, quote, summary, chart.
+#   chart: 2-5 items, each with a number and its unit as the value (all the same unit), drawn as animated bars.
+#   stat and quote need exactly one item with a value. timeline/compare items use the value for the event/detail.
+# Delete a whole scene (from === to its last line) to drop it, or copy one to add one.
+# FACT-CHECK NOTE (check this, then delete the line): Scene 1: The script claims the news is for 'beneficiary women' of the scheme, but the reference text mentions the scheme is for 'lakhs of women' in the state, not specifically limiting it to current beneficiaries.
+# FACT-CHECK NOTE (check this, then delete the line): Scene 3: The script attributes the assurance that the scheme will not stop to 'Chief Minister Devendra Fadnavis', whereas the reference text mentions 'Chief Minister Devendra Fadnavis' as the one who made the budget provision, but does not explicitly state he gave the assurance that the scheme will not stop.
+
+TITLE: मुख्यमंत्री माझी लाडकी बहीण योजना हप्ते वितरण आणि ई के वाय सी अपडेट | MahaSpark मराठी बातम्या
+THUMB: लाडकी बहीण योजनेचे पैसे
+CAPTION: मुख्यमंत्री माझी लाडकी बहीण योजनेच्या लाभार्थी महिलांसाठी महत्त्वाची बातमी. फेब्रुवारी आणि मार्च महिन्याचे हप्ते मिळवण्यासाठी ई के वाय सी प्रक्रिया पूर्ण करणे आवश्यक आहे.
+KEYWORDS: मुख्यमंत्री माझी लाडकी बहीण योजना, Majhi Ladki Bahin Yojana, Maharashtra Government Scheme, ई के वाय सी, e-KYC, DBT, महिला आर्थिक सहाय्य, महाराष्ट्र शासन, योजना अपडेट
+MOOD: neutral
+SOURCES: https://marathi.oneindia.com/maharashtra/ladki-bahin-yojana-february-march-installment-payment-before-15-april-ekyc-deadline-050571.html
+
+=== SCENE 1 | title ===
+HEADLINE: मुख्यमंत्री माझी लाडकी बहीण योजना हप्ते वितरण
+SUBTITLE: फेब्रुवारी आणि मार्च महिन्याचे पैसे कधी मिळणार आणि ई के वाय सी का आवश्यक आहे
+SPEECH: मुख्यमंत्री माझी लाडकी बहीण योजनेच्या लाभार्थी महिलांसाठी महत्त्वाची बातमी आहे. राज्य सरकारने फेब्रुवारी आणि मार्च महिन्याचे हप्ते एकत्रित देण्याचा निर्णय घेतला आहे. या योजनेचा लाभ मिळवण्यासाठी कोणत्या गोष्टींची काळजी घेणे आवश्यक आहे, हे आपण या व्हिडिओमध्ये पाहणार आहोत.
+
+=== SCENE 2 | points ===
+HEADLINE: योजनेचे स्वरूप
+SUBTITLE: २ महिन्यांचे पैसे एकत्रित मिळणार
+SPEECH: राज्य सरकारने फेब्रुवारी आणि मार्च या दोन महिन्यांचे प्रलंबित हप्ते एकत्रित देण्याचा निर्णय घेतला आहे. पात्र महिलांच्या बँक खात्यात थेट तीन हजार रुपये जमा केले जातील. पंधरा एप्रिल दोन हजार सव्वीस पूर्वी सर्व पात्र महिलांच्या खात्यात ही रक्कम जमा करण्याचे सरकारचे नियोजन आहे.
+ITEMS:
+- एकत्रित हप्ता | ३,००० रुपये
+- वितरण कालावधी | १५ एप्रिल २०२६ पूर्वी | नियोजन
+
+=== SCENE 3 | stat ===
+HEADLINE: आर्थिक लाभ
+SUBTITLE: महिलांना मिळणार मोठा दिलासा
+SPEECH: मुख्यमंत्री देवेंद्र फडणवीस यांनी अर्थसंकल्पात या योजनेसाठी भरीव तरतूद केली आहे. ही योजना कोणत्याही परिस्थितीत थांबणार नाही, अशी ग्वाही देखील देण्यात आली आहे. या निर्णयामुळे ऐन उन्हाळ्यात महिलांना मोठा आर्थिक दिलासा मिळणार आहे.
+ITEMS:
+- एकूण रक्कम | ३,००० रुपये
+
+=== SCENE 4 | steps ===
+HEADLINE: महत्त्वाच्या सूचना
+SUBTITLE: लाभ मिळवण्यासाठी काय करावे
+SPEECH: लाभार्थी महिलांनी आपल्या अर्जाची सद्यस्थिती तपासावी. आपले बँक खाते आधार कार्डशी लिंक असल्याची खात्री करा, जेणेकरून डी बी टी द्वारे पैसे जमा होण्यास अडचण येणार नाही. ज्या महिलांचे ई के वाय सी अपूर्ण आहे, त्यांनी एकतीस मार्च दोन हजार सव्वीस पर्यंत ही प्रक्रिया पूर्ण करणे अनिवार्य आहे.
+ITEMS:
+- सद्यस्थिती तपासा | अर्जाची स्थिती आणि ई के वाय सी तपासा
+- बँक खाते | आधार कार्डशी लिंक असल्याची खात्री करा | खात्री
+- ई के वाय सी | ३१ मार्च २०२६ पर्यंत पूर्ण करा | पूर्ण
+
+=== SCENE 5 | points ===
+HEADLINE: ई के वाय सी चे महत्त्व
+SUBTITLE: मुदत चुकल्यास लाभ बंद होऊ शकतो
+SPEECH: ज्या महिलांच्या अर्जात त्रुटी आहेत किंवा तांत्रिक कारणांमुळे ई के वाय सी अपूर्ण आहे, त्यांना ही प्रक्रिया पूर्ण करावी लागेल. सरकारने एकतीस मार्च दोन हजार सव्वीस पर्यंतची शेवटची संधी दिली आहे. जर ही प्रक्रिया वेळेत पूर्ण झाली नाही, तर अशा महिलांचा या योजनेतील लाभ कायमस्वरूपी बंद होऊ शकतो.
+ITEMS:
+- अंतिम मुदत | ३१ मार्च २०२६
+- परिणाम | लाभ कायमस्वरूपी बंद होऊ शकतो | बंद
+
+=== SCENE 6 | summary ===
+HEADLINE: थोडक्यात महत्त्वाचे
+SUBTITLE: योजनेचा लाभ घेण्यासाठी हे लक्षात ठेवा
+SPEECH: थोडक्यात सांगायचे तर, फेब्रुवारी आणि मार्च महिन्याचे तीन हजार रुपये लवकरच पात्र महिलांच्या खात्यात जमा होतील. एकतीस मार्च दोन हजार सव्वीस पर्यंत ई के वाय सी पूर्ण करणे आवश्यक आहे. आपले बँक खाते आधार कार्डशी लिंक असल्याची खात्री करा, जेणेकरून डी बी टी द्वारे पैसे मिळण्यास अडचण येणार नाही.
+ITEMS:
+- ३,००० रुपये जमा होणार | फेब्रुवारी आणि मार्च महिन्याचे हप्ते | जमा
+- ई के वाय सी पूर्ण करा | ३१ मार्च २०२६ अंतिम मुदत
+- बँक खाते आधार लिंक ठेवा | डी बी टी साठी आवश्यक | आवश्यक
