@@ -137,3 +137,24 @@ def test_every_thumbnail_style_exists_in_the_composition():
     for style in used:
         assert f"'{style}'" in tsx, style
     assert all(len(v) >= 3 for v in thumbnails.STYLES.values())
+
+
+def _c(title, summary=""):
+    from fetch_news import Candidate
+
+    return Candidate(title=title, summary=summary, link="https://x/" + title[:5], age_hours=3)
+
+
+def test_real_public_news_with_unlisted_words_is_not_rejected():
+    items = [
+        _c("गर्भाशयाच्या मुखाचा कर्करोग रोखण्यासाठी एचपीव्ही लसीकरण प्रभावी ठरणार", "राज्यात मुलींना लस देण्याचा निर्णय आरोग्य विभागाने घेतला आहे."),
+        _c("Maharashtra Wage Rules: आठ तासांची कामाची वेळ, साप्ताहिक विश्रांती", "नव्या नियमावलीत कामगारांसाठी कामाचे तास निश्चित केले आहेत."),
+        _c("खासगी वैद्यकीय शिक्षणाची फी कोट्यवधींच्या घरात, नऊ फेऱ्या", "विद्यार्थ्यांना मोठा खर्च येत आहे."),
+    ]
+    out = desk.evaluate(items, [], {"category_weights": {}, "topic_boosts": {}, "explainer_requests": []})
+    assert [s.rejected for s in out] == ["", "", ""]
+
+
+def test_sport_and_film_are_still_outside_the_beat():
+    out = desk.evaluate([_c("आयपीएल लिलावात मुंबईच्या खेळाडूला मोठी रक्कम", "क्रिकेट चाहत्यांमध्ये उत्साह आहे.")], [], {"category_weights": {}, "topic_boosts": {}, "explainer_requests": []})
+    assert out[0].rejected == "outside the four core categories"
