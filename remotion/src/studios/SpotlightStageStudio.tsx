@@ -1,0 +1,1 @@
+export {SpotlightStageStudio} from './QuizExtras';

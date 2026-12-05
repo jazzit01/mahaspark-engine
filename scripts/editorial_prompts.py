@@ -13,6 +13,10 @@ THEMES = {
     "GlassNewsroomDepth": "feature-style, human-interest, sports, festivals, achievements, welfare and positive developments",
     "ControlRoomStudio": "live-desk look for developing stories, technology, infrastructure and city updates",
     "DawnBroadcastStudio": "warm morning look for Maharashtra culture, farmers, festivals and hopeful developments",
+    "TickerStreamStudio": "fast news-desk look for developing political and civic stories with several moving parts",
+    "PaperCutStudio": "layered, warm look for human-interest, culture, festivals and explanatory stories",
+    "CityGridStudio": "city and infrastructure look for roads, transport, civic works and urban news",
+    "PrismBeamsStudio": "bright, hopeful look for achievements, announcements and positive developments",
 }
 
 AUDIO_MOODS = {

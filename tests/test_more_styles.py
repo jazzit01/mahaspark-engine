@@ -41,3 +41,37 @@ def test_thumbnail_styles_rotate_but_the_first_stays_and_photo_styles_need_a_pho
         assert not set(none) & set(thumbnails.NEEDS_PHOTO) and len(none) >= 3
     assert thumbnails.styles_for("explainer", False, day=0)[0] == "question"
     assert thumbnails.styles_for("explainer", True, day=0)[0] == "spotlight"
+
+
+NEW_REEL = ["TickerStreamStudio", "PaperCutStudio", "CityGridStudio", "PrismBeamsStudio"]
+NEW_EXPLAINER = ["NotebookStudio", "TimelineRailStudio", "MindMapStudio", "StarfieldStudio"]
+NEW_QUIZ = ["ArcadeGridStudio", "ConfettiStudio", "SpotlightStageStudio", "BuzzerRingsStudio"]
+
+
+def test_new_studios_exist_and_are_registered_everywhere():
+    from config import ROOT
+
+    registry = (ROOT / "remotion/src/studios/index.ts").read_text(encoding="utf-8")
+    types = (ROOT / "remotion/src/types.ts").read_text(encoding="utf-8")
+    theme = (ROOT / "remotion/src/theme.ts").read_text(encoding="utf-8")
+    for n in NEW_REEL + NEW_EXPLAINER + NEW_QUIZ:
+        assert (ROOT / f"remotion/src/studios/{n}.tsx").exists()
+        assert n in registry and f"'{n}'" in types and f"{n}: {{" in theme
+
+
+def test_new_reel_studios_rotate_and_are_offered_to_the_model():
+    import editorial_engine as ee
+    import editorial_prompts as ep
+
+    for n in NEW_REEL:
+        assert n in ee.CALM_THEMES and n in ep.THEMES
+
+
+def test_explainer_and_quiz_have_their_own_pools():
+    import longform
+
+    explainer = {longform.pick_studio(f"t{i}", "explainer") for i in range(400)}
+    quiz = {longform.pick_studio(f"t{i}", "quiz") for i in range(400)}
+    assert set(NEW_EXPLAINER) <= explainer and not set(NEW_QUIZ) & explainer
+    assert set(NEW_QUIZ) <= quiz and not set(NEW_EXPLAINER) & quiz
+    assert "BreakingNewsStudio" not in explainer | quiz

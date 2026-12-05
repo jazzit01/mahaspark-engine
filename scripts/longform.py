@@ -165,16 +165,23 @@ def voice_all(scenes: list[dict], extras: list[float] | None = None, **kw) -> li
 STUDIOS = ("PrimeGridStudio", "DataTelemetryStudio", "GlassNewsroomDepth", "BreakingNewsStudio")
 # line-art studios (original code in the look families "Sketch & Board", "Line Diagrams", "Data & Maps")
 LINE_STUDIOS = {
-    "explainer": ("ChalkboardStudio", "BlueprintStudio", "DataMapStudio", "AuroraStudio", "OrbitStudio"),
-    "quiz": ("ChalkboardStudio", "BlueprintStudio", "DataMapStudio"),
+    "explainer": (
+        "ChalkboardStudio", "BlueprintStudio", "DataMapStudio", "AuroraStudio", "OrbitStudio",
+        "NotebookStudio", "TimelineRailStudio", "MindMapStudio", "StarfieldStudio",
+    ),
+    "quiz": (
+        "ChalkboardStudio", "BlueprintStudio", "DataMapStudio",
+        "ArcadeGridStudio", "ConfettiStudio", "SpotlightStageStudio", "BuzzerRingsStudio",
+    ),
 }
 
 
-def pick_studio(seed: str) -> str:
-    """One of the animated studios, chosen from the title so every video does not look the same."""
+def pick_studio(seed: str, kind: str = "explainer") -> str:
+    """One of the animated studios, chosen from the title so every video does not look the same.
+    The quiz has its own lively set (arcade, confetti, stage, buzzer); the explainer its knowledge set."""
     import zlib
 
-    pool = STUDIOS[:3] + LINE_STUDIOS["explainer"]  # the crimson Breaking studio is for grave news only
+    pool = STUDIOS[:3] + LINE_STUDIOS.get(kind, LINE_STUDIOS["explainer"])  # the crimson Breaking studio is for grave news only
     return pool[zlib.crc32(("studio" + seed).encode("utf-8")) % len(pool)]
 
 
@@ -218,7 +225,7 @@ def assemble(kind: str, title: str, scenes: list[dict], bg_hue: int, mood: str =
         "title": title,
         "audio_mood": mood,
         "bg_hue": bg_hue,
-        "studio": pick_studio(title),
+        "studio": pick_studio(title, kind),
         "pack": pick_pack(kind),
         "loop": pick_loop(title),
         "scenes": out,

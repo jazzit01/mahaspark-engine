@@ -1,0 +1,1 @@
+export {ConfettiStudio} from './QuizExtras';
