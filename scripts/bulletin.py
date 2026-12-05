@@ -344,10 +344,13 @@ def render(output: Path = BULLETIN_PATH, crf: int = 22) -> None:
 
 
 def thumbnail_props(props: dict) -> dict:
-    """The top story, preferring the first item that has a photo (a face or place sells the click)."""
+    """The thumbnail shows the TOP story's headline, so a photo is used only if it belongs to that same item and is a
+    named public figure's photo. A photo from another item or a loosely matched subject photo (a snowman on a UPI
+    story) is never used: no photo means a designed thumbnail with the headline and the key figure."""
     items = props["items"]
-    pick = next((it for it in items if it.get("photo")), items[0])
-    return {"headline": items[0]["headline"], "count": len(items), "photo": pick.get("photo")}
+    top = items[0]
+    photo = top.get("photo") if (top.get("photo") or {}).get("is_figure") else None
+    return {"headline": top["headline"], "count": len(items), "photo": photo}
 
 
 def render_thumbnail(props: dict) -> Path | None:

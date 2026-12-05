@@ -18,7 +18,19 @@ export type ThemeName =
   | 'ControlRoomStudio'
   | 'PrintEditionStudio'
   | 'GlobeArcsStudio'
-  | 'DawnBroadcastStudio';
+  | 'DawnBroadcastStudio'
+  | 'TickerStreamStudio'
+  | 'PaperCutStudio'
+  | 'CityGridStudio'
+  | 'PrismBeamsStudio'
+  | 'NotebookStudio'
+  | 'TimelineRailStudio'
+  | 'MindMapStudio'
+  | 'StarfieldStudio'
+  | 'ArcadeGridStudio'
+  | 'ConfettiStudio'
+  | 'SpotlightStageStudio'
+  | 'BuzzerRingsStudio';
 
 export type AudioMood = 'serious' | 'crime' | 'breaking' | 'upbeat' | 'neutral';
 
