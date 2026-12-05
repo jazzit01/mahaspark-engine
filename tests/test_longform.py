@@ -436,3 +436,77 @@ def test_question_number_survives_build_scene(tmp_path):
     out = longform.build_scene(scene, 0, tts=fake_tts, whisper=lambda *a, **k: [], out_dir=tmp_path)
     assert out["q_index"] == 7 and out["total"] == 10
     assert "reveal_at" in out and "reveal_index" not in out
+
+
+# ----- required explainer structure and Gemini research ---------------------------------------------
+
+
+SECTION_ORDER = ["hook", "definition", "relevance", "mechanism", "wrapup"]
+
+
+def sectioned(marks):
+    data = good_explainer()
+    for scene, mark in zip(data["scenes"], marks):
+        scene["section"] = mark
+    return data
+
+
+def test_structure_requires_all_six_sections_in_order():
+    six = ["hook", "definition", "relevance", "mechanism", "context", "wrapup"]
+    data = good_explainer()
+    data["scenes"].insert(4, good_scene("points", [{"label": "योजना मंजूर", "cue": "योजना"}, {"label": "गळती कमी", "cue": "गळती"}]))
+    for scene, mark in zip(data["scenes"], six):
+        scene["section"] = mark
+    assert explainer.validate_explainer(data, SOURCE, require_sections=True)["scenes"]
+    with pytest.raises(ValueError, match="incomplete"):
+        explainer.validate_explainer(sectioned(SECTION_ORDER), SOURCE, require_sections=True)
+    bad = sectioned(["hook", "mechanism", "definition", "relevance", "wrapup"])
+    with pytest.raises(ValueError, match="order"):
+        explainer.validate_explainer(bad, SOURCE, require_sections=True)
+    with pytest.raises(ValueError, match="section"):
+        explainer.validate_explainer(good_explainer(), SOURCE, require_sections=True)
+
+
+def test_prompt_names_the_required_structure():
+    for name in explainer.SECTIONS:
+        assert name in explainer.EXPLAINER_INSTRUCTION
+
+
+def test_research_dossier_drops_unverified_lines_and_reports_urls(monkeypatch):
+    import research
+
+    monkeypatch.setattr(research.lp, "gemini_keys", lambda: ["k"])
+    monkeypatch.setattr(research.lp, "genai", object())
+    monkeypatch.setattr(research.lp, "candidate_gemini_models", lambda: ["m"])
+    body = "HOOK: fact\n" + "- solid line about the topic. " * 40 + "\n- UNVERIFIED: maybe a number 99\n"
+    text, urls = research.dossier("IPL", call=lambda model, key, prompt, grounded: (body, ["https://example.org/a"]))
+    assert "UNVERIFIED" not in text and "solid line" in text and urls == ["https://example.org/a"]
+    assert text.startswith("[Research notes by Gemini with Google Search]")
+
+
+def test_research_falls_back_to_ungrounded_then_to_nothing(monkeypatch):
+    import research
+
+    monkeypatch.setattr(research.lp, "gemini_keys", lambda: ["k"])
+    monkeypatch.setattr(research.lp, "genai", object())
+    monkeypatch.setattr(research.lp, "candidate_gemini_models", lambda: ["m"])
+    body = "- a plain fact about the topic. " * 40
+
+    def call(model, key, prompt, grounded):
+        if grounded:
+            raise RuntimeError("search tool not supported")
+        return body, []
+
+    text, _ = research.dossier("topic", call=call)
+    assert text.startswith("[Research notes by Gemini]")
+    assert research.dossier("topic", call=lambda *a: ("short", [])) == ("", [])
+
+
+def test_topic_sources_puts_the_gemini_research_first(monkeypatch):
+    import research
+
+    monkeypatch.setattr(research, "dossier", lambda topic: ("[Research notes by Gemini]\nfacts " * 3, ["https://example.org/r"]))
+    monkeypatch.setattr(drafts.wiki_sources if hasattr(drafts, "wiki_sources") else __import__("wiki_sources"), "fetch_topic", lambda t: None)
+    monkeypatch.setattr(drafts, "topic_reports", lambda *a, **k: [])
+    text, urls = drafts.topic_sources("आयपीएल", research=True)
+    assert text.startswith("[Research notes by Gemini]") and urls == ["https://example.org/r"]

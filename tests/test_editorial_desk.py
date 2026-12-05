@@ -21,7 +21,7 @@ def test_four_categories_are_classified():
     assert desk.classify("मंत्रिमंडळाचा मोठा निर्णय, नवी योजना मंजूर") == "government"
     assert desk.classify("आमदार आणि खासदार निवडणुकीसाठी महायुतीत चर्चा") == "politics"
     assert desk.classify("पुण्यात पाणीकपात, शेतकरी चिंतेत") == "public"
-    assert desk.classify("IPL final cricket match") is None
+    assert desk.classify("IPL final cricket match") == "public"
 
 
 def test_low_value_unverified_and_opinion_items_are_rejected():
@@ -95,7 +95,7 @@ def test_loaded_words_are_banned_everywhere():
 def test_a_failed_custom_topic_is_never_replaced_by_a_bank_topic(monkeypatch):
     sent = []
     monkeypatch.setattr(explainer.send_telegram, "send_message", lambda text: sent.append(text) or True)
-    monkeypatch.setattr(explainer.drafts, "topic_sources", lambda topic, urls=None: ("short", []))
+    monkeypatch.setattr(explainer.drafts, "topic_sources", lambda topic, urls=None, limit=4, research=False: ("short", []))
     monkeypatch.setattr(explainer.topic_bank, "pick", lambda *a, **k: (_ for _ in ()).throw(AssertionError("bank used")))
     assert explainer.draft_main(["--topic", "माझा विषय"]) == 1
     assert sent and "माझा विषय" in sent[0]
@@ -155,6 +155,8 @@ def test_real_public_news_with_unlisted_words_is_not_rejected():
     assert [s.rejected for s in out] == ["", "", ""]
 
 
-def test_sport_and_film_are_still_outside_the_beat():
-    out = desk.evaluate([_c("आयपीएल लिलावात मुंबईच्या खेळाडूला मोठी रक्कम", "क्रिकेट चाहत्यांमध्ये उत्साह आहे.")], [], {"category_weights": {}, "topic_boosts": {}, "explainer_requests": []})
-    assert out[0].rejected == "outside the four core categories"
+def test_sport_and_film_news_are_kept():
+    items = [_c("आयपीएल लिलावात मुंबईच्या खेळाडूला मोठी रक्कम", "क्रिकेट चाहत्यांमध्ये उत्साह आहे."),
+             _c("मराठी चित्रपटाचा ट्रेलर प्रदर्शित, अभिनेत्रीची मुख्य भूमिका", "चित्रपट पुढील आठवड्यात प्रदर्शित होणार आहे.")]
+    out = desk.evaluate(items, [], {"category_weights": {}, "topic_boosts": {}, "explainer_requests": []})
+    assert [s.rejected for s in out] == ["", ""]

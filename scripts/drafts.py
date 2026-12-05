@@ -83,19 +83,27 @@ def topic_reports(topic: str, urls: list[str] | None = None, limit: int = 4) -> 
 MIN_TOPIC_CHARS = 2400  # a shorter Wikipedia text is topped up with news reports about the same topic
 
 
-def topic_sources(topic: str, urls: list[str] | None = None, limit: int = 4) -> tuple[str, list[str]]:
+def topic_sources(topic: str, urls: list[str] | None = None, limit: int = 4, research: bool = False) -> tuple[str, list[str]]:
     """The reference text for ``topic`` as one labelled text for the writer, and the urls used: Wikipedia first (Marathi and
     English), then the person's own article links; a news search only when that is still too little."""
     import wiki_sources
 
     parts: list[str] = []
     used: list[str] = []
+    notes = ""
+    if research:  # Gemini (with Google Search) collects facts on ANY topic, so a missing Wikipedia page is no obstacle
+        import research as gemini_research
+
+        notes, note_urls = gemini_research.dossier(topic)
+        if notes:
+            parts.append(notes)
+            used += note_urls
     wiki = wiki_sources.fetch_topic(topic)
     if wiki:
         parts.append(wiki["text"])
         used += wiki["urls"]
     own = [r for r in topic_reports(topic, urls, limit) if r[1] in (urls or [])] if urls else []
-    thin = len(wiki["text"]) < MIN_TOPIC_CHARS if wiki else True
+    thin = (len(wiki["text"]) < MIN_TOPIC_CHARS if wiki else True) and not notes
     if thin and not own:
         own = topic_reports(topic, urls, limit)  # no/short Wikipedia page and no links: add a news search about THIS topic
     for i, (host, url, text) in enumerate(own, 1):
