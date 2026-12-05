@@ -1,0 +1,59 @@
+# MahaSpark explainer script. Edit anything, save, then run:
+#   python scripts/explainer.py produce <this file>
+# Lines starting with # are ignored. Each scene:
+#   THUMB (top of file): 3-5 punchy words for the YouTube thumbnail, for example a question
+#   HEADLINE: big text on screen        SUBTITLE: small line under it (optional)
+#   SPEECH: what the anchor says (digits are fine; the voice spells them in Marathi)
+#   ITEMS: one per line:  - text on screen | value (optional) | word to appear on (optional)
+# Scene kinds: title, points, steps, compare, timeline, stat, quote, summary, chart.
+#   chart: 2-5 items, each with a number and its unit as the value (all the same unit), drawn as animated bars.
+#   stat and quote need exactly one item with a value. timeline/compare items use the value for the event/detail.
+# Delete a whole scene (from === to its last line) to drop it, or copy one to add one.
+
+TITLE: अंडर १९ वर्ल्डकपमध्ये पाकिस्तानचे उपांत्य फेरीचे गणित | MahaSpark मराठी बातम्या
+THUMB: पाकिस्तानचे उपांत्य फेरीचे गणित
+CAPTION: अंडर १९ वर्ल्डकपच्या उपांत्य फेरीसाठी पाकिस्तानचे समीकरण काय आहे आणि भारत व इंग्लंडची स्थिती कशी आहे, हे जाणून घ्या.
+KEYWORDS: Under 19 World Cup, Pakistan Cricket, India vs Pakistan, Cricket News, अंडर १९ वर्ल्डकप, भारत पाकिस्तान सामना, क्रिकेट अपडेट, सुपर सिक्स
+MOOD: neutral
+SOURCES: https://www.esakal.com/krida/cricket/england-bowl-out-pakistan-for-133-in-third-test-1st-innings-despite-mass-sacking-of-seven-players-psk96 | https://www.tv9marathi.com/sports/cricket-news/u19-world-cup-2026-pakistan-out-of-semi-final-spot-understand-how-1593189.html
+
+=== SCENE 1 | title ===
+HEADLINE: अंडर १९ वर्ल्डकपमध्ये पाकिस्तानचे उपांत्य फेरीचे गणित
+SPEECH: अंडर एकोणीस वनडे वर्ल्डकप स्पर्धा आता अंतिम टप्प्यात पोहोचली आहे. सुपर सिक्स फेरीचे सामने सुरू असून उपांत्य फेरी गाठण्यासाठी पाकिस्तानचे गणित नेमके काय आहे, हे आपण आजच्या या व्हिडिओमध्ये समजून घेणार आहोत.
+
+=== SCENE 2 | points ===
+HEADLINE: उपांत्य फेरीची शर्यत
+SPEECH: अंडर एकोणीस वर्ल्डकपच्या ग्रुप दोन मधून भारत, इंग्लंड आणि पाकिस्तान हे तीन संघ उपांत्य फेरीच्या शर्यतीत आहेत. मात्र सध्याची परिस्थिती पाहता पाकिस्तानची उपांत्य फेरी गाठण्याची शक्यता खूपच कमी आहे. एखादा मोठा चमत्कार घडला तरच पाकिस्तानचे उपांत्य फेरीचे गणित सुटू शकते, असे सध्याचे चित्र दिसत आहे.
+ITEMS:
+- ग्रुप २ मधून भारत, इंग्लंड आणि पाकिस्तान शर्यतीत |  | शर्यतीत
+- पाकिस्तानची उपांत्य फेरी गाठण्याची शक्यता कमी |  | शक्यता
+
+=== SCENE 3 | chart ===
+HEADLINE: सुपर सिक्स गुणतालिका
+SPEECH: गुणतालिकेवर नजर टाकल्यास भारत आणि इंग्लंडचे पारडे जड असल्याचे दिसते. भारत आणि इंग्लंड या दोन्ही संघांच्या खात्यात सध्या सहा गुण आहेत. तर पाकिस्तानच्या खात्यात चार गुण जमा आहेत. भारताचा नेट रनरेट तीन पूर्णांक तीन तीन सात इतका आहे, तर इंग्लंडचा नेट रनरेट एक पूर्णांक नऊ आठ नऊ इतका आहे. पाकिस्तानचा नेट रनरेट एक पूर्णांक चार आठ चार इतका आहे.
+ITEMS:
+- भारत गुण | ६ गुण | गुण
+- इंग्लंड गुण | ६ गुण | गुण
+- पाकिस्तान गुण | ४ गुण | गुण
+
+=== SCENE 4 | steps ===
+HEADLINE: पाकिस्तानसमोरील आव्हाने
+SPEECH: पाकिस्तानचे गणित अत्यंत किचकट आहे. इंग्लंडचा सुपर सिक्समधील शेवटचा सामना तीस जानेवारीला न्यूझीलंडशी होणार आहे. जर इंग्लंडने हा सामना जिंकला, तर पाकिस्तानचा एक पर्याय संपून जाईल. पाकिस्तानला आता भारताविरुद्धच्या सामन्यावर पूर्णपणे अवलंबून राहावे लागणार आहे. भारताविरुद्धचा सामना जिंकला तरी नेट रनरेटचे गणित सोडवणे पाकिस्तानसाठी खूपच कठीण आहे.
+ITEMS:
+- भारताविरुद्धच्या सामन्यावर अवलंबून |  | अवलंबून
+- इंग्लंडचा न्यूझीलंडविरुद्धचा सामना महत्त्वाचा
+- नेट रनरेटचे कठीण गणित |  | गणित
+
+=== SCENE 5 | stat ===
+HEADLINE: भारत पाकिस्तान सामना
+SPEECH: भारत आणि पाकिस्तान यांच्यातील सामना एक फेब्रुवारीला होणार आहे. या सामन्यातच पाकिस्तानचे उपांत्य फेरीचे अंतिम गणित ठरणार आहे. त्यामुळे या सामन्याचे महत्त्व आता अधिकच वाढले आहे. सध्याचे समीकरण पाहता भारत आणि इंग्लंड उपांत्य फेरी गाठण्याच्या स्थितीत अधिक प्रबळ दिसत आहेत.
+ITEMS:
+- सामन्याची तारीख | १ फेब्रुवारी
+
+=== SCENE 6 | summary ===
+HEADLINE: महत्त्वाचे मुद्दे
+SPEECH: थोडक्यात सांगायचे तर भारत आणि इंग्लंडचे उपांत्य फेरी गाठण्याचे मार्ग सुकर आहेत. पाकिस्तानला मात्र चमत्कारिक कामगिरीची गरज आहे. एक फेब्रुवारीला होणारा भारत पाकिस्तान सामना या स्पर्धेतील महत्त्वाचा टप्पा ठरणार आहे.
+ITEMS:
+- भारत आणि इंग्लंडचे ६ गुण
+- पाकिस्तानचे ४ गुण
+- १ फेब्रुवारीला भारत पाकिस्तान सामना |  | सामना
