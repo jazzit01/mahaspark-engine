@@ -40,8 +40,10 @@ from editorial_prompts import AUDIO_MOODS
 from llm_providers import ContentFailed, ContentRejected, LLMUnavailableError, generate_json
 from marathi_numbers import numbers_to_words, words_to_digits
 
+CUSTOM_MIN_CHARS = 900  # a topic YOU give: the Gemini research note alone is enough
 MIN_SOURCE_CHARS = 2400  # below this the story cannot fill about three minutes with facts
 MIN_SCENES, MAX_SCENES = 5, 10
+SECTIONS = ("hook", "definition", "relevance", "mechanism", "context", "wrapup")  # the required structure, in this order
 MIN_SCENE_WORDS, MAX_SCENE_WORDS = 18, 80
 MIN_TOTAL_WORDS, MAX_TOTAL_WORDS = 230, 620
 MAX_HEADLINE, MAX_SUBTITLE, MAX_LABEL, MAX_VALUE = 56, 92, 56, 64
@@ -64,12 +66,17 @@ supplied schema, nothing else.
 {FACT_RULES}
 
 ══════════ EXPLAINER FORMAT ══════════
-Write 6 to 9 scenes. Each scene has a "kind", an on-screen "headline", optional "subtitle", "items" and the spoken
-"tts_text" (25 to 70 words, short active sentences). Total spoken text: 260 to 560 words.
-- Scene 1 is kind "title": the headline is the question or the story in one line (the viewer's reason to stay), tts_text is a
-  3 to 4 second hook plus what this video explains. No items.
-- Then a logical lesson: what it is, where and when it began, who is involved, the key numbers, how it works, why it
-  matters for Maharashtra or India today (only what the reference text states). Use a variety of kinds:
+Write 6 to 10 scenes in this REQUIRED STRUCTURE. Every scene has a "section" (one of hook, definition, relevance,
+mechanism, context, wrapup) and the sections must appear in exactly this order, each at least once; a section may use two scenes:
+  1. hook        scene 1, kind "title": a 3 to 4 second hook (a surprising fact or the viewer's question) plus what this video explains.
+  2. definition  what it is, in plain words (kind "points" or "compare").
+  3. relevance   why it matters to people in Maharashtra and India today (kind "stat", "chart" or "points").
+  4. mechanism   how it works or happens, step by step, cause and effect (kind "steps" or "compare").
+  5. context     origin, history, key people or institutions, dated events, numbers, a comparison (kind "timeline", "chart", "stat", "quote" or "points").
+  6. wrapup      the LAST scene, kind "summary": 2 to 4 takeaways.
+Each scene has a "kind", an on-screen "headline", optional "subtitle", "items" and the spoken "tts_text" (25 to 70 words,
+short active sentences). Total spoken text: 260 to 560 words. The "title" kind is only for scene 1; the headline of scene 1 is
+the question or the story in one line. Kinds, with their items:
   "points"   2-4 key facts. items: {{"label": short fact line}}
   "steps"    3-4 stages in order (process, procedure, sequence). items: {{"label": step}}
   "compare"  EXACTLY 2 items, two sides (before/after, claim/response). items: {{"label": heading, "value": text}}
@@ -78,7 +85,8 @@ Write 6 to 9 scenes. Each scene has a "kind", an on-screen "headline", optional 
              items: {{"label": what it is, "value": the figure with its unit, e.g. ८,८४८ मीटर}}
   "stat"     ONE key figure. items: [{{"label": what it measures, "value": the figure, e.g. ₹१,२०० कोटी}}]
   "quote"    ONE statement quoted word for word from the source (only if the reference text contains a quotation). items: [{{"label": speaker and role, "value": the quote}}]
-  "summary"  the LAST scene: 2-4 takeaways. items: {{"label": takeaway}}
+  "summary"  the LAST scene only. items: {{"label": takeaway}}
+If the reference text is thin on a section, still cover it with the facts it does contain, in plain words; never invent numbers.
 - Every item has a "cue": ONE word copied EXACTLY from that scene's tts_text (not a number) that the anchor speaks at the
   moment the item should appear on screen. Cues must follow the order in which the words are spoken.
 - On-screen text (headline, subtitle, label, value) uses DEVANAGARI digits and symbols (१२, ८५%, ₹१,२०० कोटी, २७ नोव्हेंबर),
@@ -105,6 +113,7 @@ class ExItem(BaseModel):
 
 
 class ExScene(BaseModel):
+    section: str = ""
     kind: Kind = "points"
     headline: str = ""
     subtitle: str = ""
@@ -135,7 +144,7 @@ TRENDING_INSTRUCTION = EXPLAINER_INSTRUCTION.replace(
 assert TRENDING_INSTRUCTION != EXPLAINER_INSTRUCTION
 
 
-def build_prompt(title: str, summary: str, article_text: str, source_url: str, trending: bool = False) -> str:
+def build_prompt(title: str, summary: str, article_text: str, source_url: str, trending: bool = False, custom: bool = False) -> str:
     return (
         "REFERENCE MATERIAL (the only facts you may use)\n"
         f"Reference URL: {source_url or 'not available'}\n"
@@ -143,7 +152,11 @@ def build_prompt(title: str, summary: str, article_text: str, source_url: str, t
         f"Category: {summary.strip() or 'not available'}\n"
         f'Reference text:\n"""\n{(article_text or "").strip()[:12000]}\n"""\n\n'
         + ("Write the trending-topic explainer now (facts only from these reports). " if trending else "Write the evergreen explainer now. ")
-        + "Set approved to false only if the reference text is not about the topic."
+        + (
+            "The topic was chosen by the editor: ALWAYS set approved to true and write the explainer from the research notes and reports."
+            if custom
+            else "Set approved to false only if the reference text is not about the topic."
+        )
     )
 
 
@@ -151,7 +164,7 @@ def _clean(text: str) -> str:
     return re.sub(r"\s+", " ", str(text or "")).strip()
 
 
-def validate_explainer(data: dict, source_text: str) -> dict:
+def validate_explainer(data: dict, source_text: str, require_sections: bool = False) -> dict:
     """Deterministic checks. Raises ContentRejected (not approved) or ValueError (the model gets one repair attempt)."""
     if not data.get("approved", True):
         raise ContentRejected(str(data.get("rejection_reason") or "Not approved by the editorial model."))
@@ -159,6 +172,18 @@ def validate_explainer(data: dict, source_text: str) -> dict:
     if not (MIN_SCENES <= len(scenes_in) <= MAX_SCENES):
         raise ValueError(f"Expected {MIN_SCENES} to {MAX_SCENES} scenes, got {len(scenes_in)}.")
 
+    if require_sections:
+        marks = [str(r.get("section", "")).strip().lower().replace("-", "").replace(" ", "").replace("_", "") for r in scenes_in]
+        if any(m not in SECTIONS for m in marks):
+            raise ValueError(f"Every scene needs a section, one of: {', '.join(SECTIONS)}.")
+        order = [SECTIONS.index(m) for m in marks]
+        if order != sorted(order):
+            raise ValueError("The sections must follow this order: " + ", ".join(SECTIONS) + ".")
+        missing = [name for name in SECTIONS if name not in marks]
+        if missing:
+            raise ValueError("The structure is incomplete; add scenes for: " + ", ".join(missing) + ".")
+        if marks[0] != "hook" or marks[-1] != "wrapup":
+            raise ValueError("Scene 1 must be the hook and the last scene the wrapup.")
     allowed = ee.source_numbers(source_text)
     scenes, total_words = [], 0
     for n, raw in enumerate(scenes_in, 1):
@@ -238,21 +263,22 @@ def validate_explainer(data: dict, source_text: str) -> dict:
     }
 
 
-def write_explainer(title: str, summary: str, article_text: str, source_url: str, trending: bool = False) -> dict:
+def write_explainer(title: str, summary: str, article_text: str, source_url: str, trending: bool = False, custom: bool = False, min_chars: int | None = None) -> dict:
     """Write the script, then let an independent checker flag statements the reference text does not state.
     Flagged statements trigger ONE rewrite; anything still flagged is kept in ``fact_notes`` for the editor."""
     title, summary, article_text = (title or "").strip(), (summary or "").strip(), (article_text or "").strip()
     source_text = f"{title}\n{summary}\n{article_text}"
-    if len(source_text) < MIN_SOURCE_CHARS:
-        raise ContentRejected(f"Source has {len(source_text)} characters; an explainer needs {MIN_SOURCE_CHARS}.")
-    prompt = build_prompt(title, summary, article_text, source_url, trending)
+    needed = MIN_SOURCE_CHARS if min_chars is None else min_chars
+    if len(source_text) < needed:
+        raise ContentRejected(f"Source has {len(source_text)} characters; an explainer needs {needed}.")
+    prompt = build_prompt(title, summary, article_text, source_url, trending, custom)
     notes: list[str] = []
     for attempt in (1, 2):
         data = generate_json(
             system_instruction=TRENDING_INSTRUCTION if trending else EXPLAINER_INSTRUCTION,
             prompt=prompt,
             response_model=Explainer,
-            validate=lambda d: validate_explainer(d, source_text),
+            validate=lambda d: validate_explainer(d, source_text, require_sections=True),
         )
         try:
             notes = factcheck.unsupported_statements(data["scenes"], source_text)
@@ -263,7 +289,7 @@ def write_explainer(title: str, summary: str, article_text: str, source_url: str
         if not notes:
             break
         print(f"🔎 Fact-check flagged {len(notes)} statement(s) (attempt {attempt}).")
-        prompt = build_prompt(title, summary, article_text, source_url, trending) + (
+        prompt = build_prompt(title, summary, article_text, source_url, trending, custom) + (
             "\n\nA fact-checker found these statements that the reference text does NOT support. Do not use them; "
             "write the scenes again using only what the reference text states:\n- " + "\n- ".join(notes[:8])
         )
@@ -477,11 +503,11 @@ def draft_main(argv: list[str]) -> int:
     try:
         if topic:
             # YOUR topic is never swapped for a bank topic: on any failure the run stops and says why.
-            text, urls = drafts.topic_sources(topic, [u for u in args.url if u])
-            if len(text) < MIN_SOURCE_CHARS:
-                return _topic_failed(topic, f"only {len(text)} characters of reference text were found (about {MIN_SOURCE_CHARS} are needed). "
-                                            "Add 1-3 article links in the 'url' field, or give the topic as its Wikipedia title.")
-            ex = write_explainer(topic, "", text, "\n".join(urls))
+            text, urls = drafts.topic_sources(topic, [u for u in args.url if u], research=True)
+            if len(text) < CUSTOM_MIN_CHARS:
+                return _topic_failed(topic, f"only {len(text)} characters of reference text were found (about {CUSTOM_MIN_CHARS} are needed) and Gemini research "
+                                            "was unavailable (check the Gemini key and quota). Try again, or add 1-3 article links in the 'url' field.")
+            ex = write_explainer(topic, "", text, "\n".join(urls), custom=True, min_chars=CUSTOM_MIN_CHARS)
         else:
             known = _connect_log()[1]
             ex = None
