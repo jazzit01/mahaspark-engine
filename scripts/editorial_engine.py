@@ -223,7 +223,8 @@ def find_forbidden(text: str) -> str | None:
 
 AVOID_THEME: str | None = None  # studio of the previous reel; set by the pipeline so two reels in a row differ
 
-CALM_THEMES = ["PrimeGridStudio", "DataTelemetryStudio", "GlassNewsroomDepth", "ControlRoomStudio", "DawnBroadcastStudio"]  # the white studio was retired on request
+CALM_THEMES = ["PrimeGridStudio", "DataTelemetryStudio", "GlassNewsroomDepth", "ControlRoomStudio", "DawnBroadcastStudio",
+    "TickerStreamStudio", "PaperCutStudio", "CityGridStudio", "PrismBeamsStudio"]  # the white studio was retired on request
 
 
 # Story-type looks: one dedicated studio per kind of story (original SVG studios in remotion/src/studios).

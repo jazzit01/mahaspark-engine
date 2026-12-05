@@ -336,10 +336,14 @@ def test_collect_skips_a_second_report_of_the_same_event(monkeypatch):
     assert [i["headline"] for i in items] == [cands[0].title, cands[2].title]
 
 
-def test_thumbnail_props_prefer_an_item_with_a_photo():
-    props = {"items": [{"headline": "पहिली", "photo": None}, {"headline": "दुसरी", "photo": {"src": "bulletin/photo-1.jpg"}}]}
-    out = bulletin.thumbnail_props(props)
-    assert out == {"headline": "पहिली", "count": 2, "photo": {"src": "bulletin/photo-1.jpg"}}
+def test_thumbnail_never_borrows_another_items_photo_or_a_topic_photo():
+    other = {"src": "bulletin/photo-1.jpg", "is_figure": True}
+    props = {"items": [{"headline": "पहिली", "photo": None}, {"headline": "दुसरी", "photo": other}]}
+    assert bulletin.thumbnail_props(props) == {"headline": "पहिली", "count": 2, "photo": None}
+    topic = {"items": [{"headline": "पहिली", "photo": {"src": "x.jpg", "is_figure": False}}]}
+    assert bulletin.thumbnail_props(topic)["photo"] is None
+    face = {"src": "y.jpg", "is_figure": True}
+    assert bulletin.thumbnail_props({"items": [{"headline": "पहिली", "photo": face}]})["photo"] == face
 
 
 def test_thumbnail_is_skipped_for_missing_or_huge_files(tmp_path):

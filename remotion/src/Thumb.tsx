@@ -3,7 +3,7 @@ import {AbsoluteFill, Img, staticFile} from 'remotion';
 import {fontFamily} from './fonts';
 import {COLORS} from './bulletin/constants';
 
-export type ThumbStyle = 'bold' | 'question' | 'figure' | 'alert' | 'spotlight' | 'paper';
+export type ThumbStyle = 'bold' | 'question' | 'figure' | 'alert' | 'spotlight' | 'paper' | 'split' | 'countdown' | 'plate' | 'duotone';
 
 export type ThumbProps = {
   /** The punchy line: at most about 5 words (a question or the hook), never the whole headline. */
@@ -184,6 +184,78 @@ const Paper: React.FC<ThumbProps> = ({text, tag, photo}) => {
   );
 };
 
+/** Photo on the left half, the line on a dark right half behind a gold diagonal. With no photo the figure (or rings) fills the left. */
+const Split: React.FC<ThumbProps> = ({text, tag, figure, photo, hue = 0}) => (
+  <AbsoluteFill style={{fontFamily, background: '#07122b'}}>
+    <Backdrop hue={hue} glowX="75%" />
+    <div style={{position: 'absolute', left: 0, top: 0, width: 640, height: THUMB_H, clipPath: 'polygon(0 0, 100% 0, 78% 100%, 0 100%)', overflow: 'hidden', background: '#0c1b40'}}>
+      {photo ? <Img src={staticFile(photo.src)} style={{width: '100%', height: '100%', objectFit: 'cover'}} /> : null}
+      {!photo && figure ? <div style={{position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: COLORS.gold, fontWeight: 800, fontSize: figure.length <= 6 ? 170 : figure.length <= 10 ? 118 : 88, textShadow: '0 6px 30px rgba(0,0,0,0.6)'}}>{figure}</div> : null}
+      {!photo && !figure ? <div style={{position: 'absolute', left: 120, top: 150, width: 380, height: 380, borderRadius: '50%', border: `14px solid ${COLORS.gold}`, opacity: 0.5}} /> : null}
+    </div>
+    <svg style={{position: 'absolute', left: 0, top: 0}} width={640} height={THUMB_H}>
+      <line x1={640} y1={0} x2={500} y2={THUMB_H} stroke={COLORS.gold} strokeWidth={9} />
+    </svg>
+    <Logo />
+    <div style={{position: 'absolute', left: 600, right: 40, top: 150, bottom: 150, display: 'flex', alignItems: 'center'}}>
+      <Words text={text} size={Math.min(textSize(text, 'narrow'), 128)} />
+    </div>
+    <Tag tag={tag} />
+  </AbsoluteFill>
+);
+
+/** The key figure inside a big gold badge on the left, the line beside it. Falls back to Bold with no figure. */
+const Countdown: React.FC<ThumbProps> = (props) => {
+  const {text, tag, figure, hue = 0} = props;
+  if (!figure) return <Bold {...props} />;
+  return (
+    <AbsoluteFill style={{fontFamily}}>
+      <Backdrop hue={hue} glowX="25%" />
+      <Logo />
+      <div style={{position: 'absolute', left: 50, top: 150, width: 470, height: 470, borderRadius: '50%', background: `radial-gradient(circle at 35% 30%, #FFE08A, ${COLORS.gold} 60%, #C58A12)`, boxShadow: '0 0 90px rgba(245,196,81,0.5), 0 14px 50px rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', color: '#1a1204', fontWeight: 800, lineHeight: 1.05, fontSize: figure.length <= 4 ? 210 : figure.length <= 8 ? 130 : 88, padding: 30}}>{figure}</div>
+      <div style={{position: 'absolute', left: 570, right: 40, top: 150, bottom: 150, display: 'flex', alignItems: 'center'}}>
+        <Words text={text} size={Math.min(textSize(text, 'narrow'), 120)} />
+      </div>
+      <Tag tag={tag} />
+    </AbsoluteFill>
+  );
+};
+
+/** Full-bleed photo with the line on a solid red plate, slightly tilted. Falls back to Bold with no photo. */
+const Plate: React.FC<ThumbProps> = (props) => {
+  const {text, tag, photo} = props;
+  if (!photo) return <Bold {...props} />;
+  return (
+    <AbsoluteFill style={{fontFamily, background: '#050a16'}}>
+      <Img src={staticFile(photo.src)} style={{position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: 'saturate(1.12) contrast(1.06)'}} />
+      <AbsoluteFill style={{background: 'linear-gradient(180deg, rgba(5,10,22,0.35) 0%, rgba(5,10,22,0) 40%)'}} />
+      <Logo />
+      <div style={{position: 'absolute', left: 50, right: 50, bottom: 170, display: 'flex'}}>
+        <div style={{background: '#C8102E', color: '#fff', fontWeight: 800, fontSize: Math.min(textSize(text, 'wide'), 130), lineHeight: 1.12, padding: '10px 46px 18px', transform: 'rotate(-2deg)', boxShadow: '0 16px 44px rgba(0,0,0,0.6)', borderLeft: `18px solid ${COLORS.gold}`}}>{text}</div>
+      </div>
+      <Tag tag={tag} />
+    </AbsoluteFill>
+  );
+};
+
+/** The photo tinted in brand navy and gold (a duotone) under big outlined text. Falls back to Bold with no photo. */
+const Duotone: React.FC<ThumbProps> = (props) => {
+  const {text, tag, photo} = props;
+  if (!photo) return <Bold {...props} />;
+  return (
+    <AbsoluteFill style={{fontFamily, background: '#0a1530'}}>
+      <Img src={staticFile(photo.src)} style={{position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: 'grayscale(1) contrast(1.25) brightness(1.05)'}} />
+      <AbsoluteFill style={{background: 'linear-gradient(120deg, #0B1E5B 0%, #1B3A8A 55%, #F5C451 140%)', mixBlendMode: 'multiply'}} />
+      <AbsoluteFill style={{background: 'linear-gradient(120deg, rgba(245,196,81,0) 55%, rgba(245,196,81,0.35) 100%)', mixBlendMode: 'screen'}} />
+      <Logo />
+      <div style={{position: 'absolute', left: 52, right: 380, top: 150, bottom: 150, display: 'flex', alignItems: 'center'}}>
+        <Words text={text} size={Math.min(textSize(text, 'narrow'), 140)} />
+      </div>
+      <Tag tag={tag} />
+    </AbsoluteFill>
+  );
+};
+
 export const MahaSparkThumbnail: React.FC<ThumbProps> = (props) => {
   switch (props.style) {
     case 'question':
@@ -196,6 +268,14 @@ export const MahaSparkThumbnail: React.FC<ThumbProps> = (props) => {
       return <Spotlight {...props} />;
     case 'paper':
       return <Paper {...props} />;
+    case 'split':
+      return <Split {...props} />;
+    case 'countdown':
+      return <Countdown {...props} />;
+    case 'plate':
+      return <Plate {...props} />;
+    case 'duotone':
+      return <Duotone {...props} />;
     default:
       return <Bold {...props} />;
   }

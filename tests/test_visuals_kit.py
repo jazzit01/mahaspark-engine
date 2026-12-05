@@ -52,7 +52,8 @@ def test_attach_photos_spreads_over_scenes_and_keeps_credits():
 def test_studio_is_rotated_and_never_the_grave_one():
     names = {longform.pick_studio(f"title {i}") for i in range(40)}
     assert "BreakingNewsStudio" not in names and len(names) >= 2
-    assert longform.assemble("quiz", "t", [{"seconds": 5}], 0)["studio"] in names | {"PrimeGridStudio"}
+    quiz_names = {longform.pick_studio(f"title {i}", "quiz") for i in range(200)}
+    assert longform.assemble("quiz", "t", [{"seconds": 5}], 0)["studio"] in quiz_names
 
 
 def test_manual_kit_writes_file_and_tells_telegram(monkeypatch, tmp_path):

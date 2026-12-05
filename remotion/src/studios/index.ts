@@ -16,6 +16,9 @@ import {SpeedStripesStudio} from './SpeedStripesStudio';
 import {MarketLinesStudio} from './MarketLinesStudio';
 import {PulseCareStudio} from './PulseCareStudio';
 import {PrimeGridStudio} from './PrimeGridStudio';
+import {TickerStreamStudio, PaperCutStudio, CityGridStudio, PrismBeamsStudio} from './ReelExtras';
+import {NotebookStudio, TimelineRailStudio, MindMapStudio, StarfieldStudio} from './ExplainerExtras';
+import {ArcadeGridStudio, ConfettiStudio, SpotlightStageStudio, BuzzerRingsStudio} from './QuizExtras';
 import {ControlRoomStudio} from './ControlRoomStudio';
 import {PrintEditionStudio} from './PrintEditionStudio';
 import {GlobeArcsStudio} from './GlobeArcsStudio';
@@ -43,6 +46,18 @@ export const STUDIOS: Record<ThemeName, React.FC> = {
   PrintEditionStudio,
   GlobeArcsStudio,
   DawnBroadcastStudio,
+  TickerStreamStudio,
+  PaperCutStudio,
+  CityGridStudio,
+  PrismBeamsStudio,
+  NotebookStudio,
+  TimelineRailStudio,
+  MindMapStudio,
+  StarfieldStudio,
+  ArcadeGridStudio,
+  ConfettiStudio,
+  SpotlightStageStudio,
+  BuzzerRingsStudio,
 };
 
 export const getStudio = (theme: string): React.FC =>

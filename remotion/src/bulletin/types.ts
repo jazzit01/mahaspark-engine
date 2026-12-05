@@ -23,6 +23,8 @@ export type BulletinProps = {
   outro_seconds: number;
   /** Base hue rotation of the item backgrounds; each bulletin gets its own look. */
   bg_hue?: number;
+  /** Which background family this bulletin uses (lightlines, skyline, newsprint, signal, radar, mosaic, ribbon). */
+  bg_style?: string;
   outro_start: number;
   total_seconds: number;
   credits: string[];

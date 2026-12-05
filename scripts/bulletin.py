@@ -233,6 +233,16 @@ def add_photos(items: list[dict], out_dir: Path = BULLETIN_DIR) -> list[str]:
 # ----- 4. bulletin.json ------------------------------------------------------------------------
 
 
+BG_STYLES = ["lightlines", "skyline", "newsprint", "signal", "radar", "mosaic", "ribbon"]
+
+
+def pick_bg_style(seed_text: str) -> str:
+    """Background family of this bulletin (``remotion/src/bulletin/Backgrounds.tsx``), from a hash of its headlines."""
+    import zlib
+
+    return BG_STYLES[zlib.crc32(seed_text.encode("utf-8")) % len(BG_STYLES)]
+
+
 def assemble(items: list[dict], credits: list[str]) -> dict:
     """The props for the Remotion composition. Every start time is derived from the item durations."""
     cursor, entries = 0.0, []
@@ -255,6 +265,7 @@ def assemble(items: list[dict], credits: list[str]) -> dict:
         "items": entries,
         "outro_seconds": OUTRO_SECONDS,
         "bg_hue": editorial_engine.pick_hue(" ".join(e["headline"] for e in entries), calm=True),
+        "bg_style": pick_bg_style(" ".join(e["headline"] for e in entries)),
         "outro_start": round(cursor, 2),
         "total_seconds": round(cursor + OUTRO_SECONDS, 2),
         "credits": credits,
@@ -333,10 +344,13 @@ def render(output: Path = BULLETIN_PATH, crf: int = 22) -> None:
 
 
 def thumbnail_props(props: dict) -> dict:
-    """The top story, preferring the first item that has a photo (a face or place sells the click)."""
+    """The thumbnail shows the TOP story's headline, so a photo is used only if it belongs to that same item and is a
+    named public figure's photo. A photo from another item or a loosely matched subject photo (a snowman on a UPI
+    story) is never used: no photo means a designed thumbnail with the headline and the key figure."""
     items = props["items"]
-    pick = next((it for it in items if it.get("photo")), items[0])
-    return {"headline": items[0]["headline"], "count": len(items), "photo": pick.get("photo")}
+    top = items[0]
+    photo = top.get("photo") if (top.get("photo") or {}).get("is_figure") else None
+    return {"headline": top["headline"], "count": len(items), "photo": photo}
 
 
 def render_thumbnail(props: dict) -> Path | None:
