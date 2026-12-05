@@ -35,8 +35,10 @@ KEYWORDS = {
     "crime": ["गुन्हा", "अटक", "खून", "हत्या", "बलात्कार", "चोरी", "दरोडा", "फसवणूक", "पोलीस", "पोलिस", "आरोपी", "अपघात", "जखमी",
               "स्फोट", "आग लागली", "आगीत", "कोसळ", "तस्करी", "हल्ला", "एफआयआर", "accident", "murder", "arrest", "police", "fir", "crash"],
     "government": ["शासन निर्णय", "जीआर", "मंत्रिमंडळ", "निर्णय", "योजना", "अनुदान", "मंजूर", "अध्यादेश", "अधिसूचना", "धोरण", "भरती",
-                   "परिपत्रक", "विधेयक", "कायदा", "सरकारी", "शासन", "अर्थसंकल्प", "cabinet", "scheme", "notification", "subsidy", "bill", "gr "],
-    "public": ["पाणी", "पाऊस", "हवामान", "शेतकरी", "कांदा", "भाव", "आरोग्य", "रुग्णालय", "शाळा", "शिक्षण", "वीज", "रस्ता", "मेट्रो",
+                   "परिपत्रक", "विधेयक", "कायदा", "सरकारी", "शासन", "अर्थसंकल्प", "नियमावली", "कामगार", "वेतन", "किमान वेतन", "कामाची वेळ",
+                   "कामाचे तास", "wage", "rules", "labour", "law", "policy", "cabinet", "scheme", "notification", "subsidy", "bill", "gr "],
+    "public": ["पाणी", "पाऊस", "हवामान", "शेतकरी", "कांदा", "भाव", "आरोग्य", "रुग्णालय", "वैद्यकीय", "वैद्यक", "लस", "कर्करोग", "एचपीव्ही", "आजार", "डॉक्टर", "औषध", "फी", "शुल्क", "वैद्यकीय शिक्षण",
+               "vaccine", "vaccination", "cancer", "medical", "health", "fees", "शाळा", "शिक्षण", "वीज", "रस्ता", "मेट्रो",
                "रेल्वे", "वाहतूक", "महागाई", "पेट्रोल", "डिझेल", "अलर्ट", "पूर", "दुष्काळ", "रेशन", "धरण", "लसीकरण", "विमानतळ", "टर्मिनल", "उद्घाटन", "पाणीकपात", "airport", "weather", "farmers",
                "price", "hospital", "school", "metro", "traffic", "alert"],
 }
@@ -48,6 +50,10 @@ IMPACT = ["कोटी", "लाख", "हजार", "टक्के", "म�
 EXPLAIN = ["का ", "कसे", "कारण", "परिणाम", "पुढे काय", "आता काय", "काय बदलणार", "नियम", "प्रक्रिया", "इतिहास", "यापूर्वी", "तुलनेत",
            "वर्षांनंतर", "पहिल्यांदा", "मागणी", "वाद"]
 
+# Clearly not our beat (sport, film, TV). Anything else that matches no keyword is still public-interest news.
+OFF_TOPIC = ["क्रिकेट", "आयपीएल", "कबड्डी", "फुटबॉल", "टेनिस", "ऑलिम्पिक", "चित्रपट", "सिनेमा", "वेब सीरिज", "गाणे", "गायक", "नाटक",
+             "ipl", "cricket", "football", "movie", "film", "bollywood", "web series", "song"]
+
 # Hard rejections: no video at all.
 LOW_VALUE = ["राशिभविष्य", "राशी भविष्य", "बिग बॉस", "ट्रेलर", "व्हायरल", "फोटो गॅलरी", "फोटोगॅलरी", "अभिनेत्री", "अभिनेता", "ओटीटी", "लग्न सोहळा",
              "horoscope", "trailer", "viral", "photo gallery", "box office"]
@@ -56,7 +62,7 @@ OPINION = ["अग्रलेख", "संपादकीय", "ब्लॉग
 CLICKBAIT = ["विश्वास बसणार नाही", "पाहा व्हिडिओ", "बघा व्हिडिओ", "धक्का बसेल", "जाणून घ्या सर्व काही"]
 
 WEIGHTS = {"relevance": 0.25, "impact": 0.25, "demand": 0.20, "freshness": 0.15, "explain": 0.15}
-MIN_SCORE = 0.30  # deliberately low: the hard rejections do the filtering, this only drops thin items
+MIN_SCORE = 0.22  # deliberately low: the hard rejections do the filtering, this only drops thin items
 MIN_CHARS = 40
 STOP = set("आणि या हा ही हे तर की का ते त्या ला ने चा ची चे च व वर साठी मध्ये पासून आहे होते असे करून केले केली झाली झाला दिली दिला".split())
 
@@ -177,8 +183,10 @@ def evaluate(candidates: list, recent_titles: list[str] | None = None, audience:
     for cand, cover in zip(candidates, counts):
         scored = Scored(cand, classify(cand.title, cand.summary), coverage=cover)
         scored.rejected = rejection(cand)
+        if not scored.rejected and any(word in cand.title.lower() for word in OFF_TOPIC):
+            scored.rejected = "outside the four core categories"  # sport/film headline
         if not scored.rejected and scored.category is None:
-            scored.rejected = "outside the four core categories"
+            scored.category = "public"  # unknown keywords are not a reason to drop real public news
         if not scored.rejected and any(same_story(tokens(cand.title), old) for old in recent_tokens):
             scored.rejected = "repeats a recently published story"
         if not scored.rejected:
