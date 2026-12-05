@@ -1,0 +1,62 @@
+# MahaSpark explainer script. Edit anything, save, then run:
+#   python scripts/explainer.py produce <this file>
+# Lines starting with # are ignored. Each scene:
+#   THUMB (top of file): 3-5 punchy words for the YouTube thumbnail, for example a question
+#   HEADLINE: big text on screen        SUBTITLE: small line under it (optional)
+#   SPEECH: what the anchor says (digits are fine; the voice spells them in Marathi)
+#   ITEMS: one per line:  - text on screen | value (optional) | word to appear on (optional)
+# Scene kinds: title, points, steps, compare, timeline, stat, quote, summary, chart.
+#   chart: 2-5 items, each with a number and its unit as the value (all the same unit), drawn as animated bars.
+#   stat and quote need exactly one item with a value. timeline/compare items use the value for the event/detail.
+# Delete a whole scene (from === to its last line) to drop it, or copy one to add one.
+# FACT-CHECK NOTE (check this, then delete the line): Scene 2 claims the game is set in a fictional state called 'Leonida' inspired by Florida, but the reference text states the game is set in 'Vice City' (which is inspired by Miami) and mentions Leonida as the state where the story takes place; the script implies the game is set in the state rather than the city.
+# FACT-CHECK NOTE (check this, then delete the line): Scene 3 states that 1,615 developers worked on the game, but the reference text mentions 'over 1,600' developers, making the specific number 1,615 an unverified claim.
+# FACT-CHECK NOTE (check this, then delete the line): Scene 4 claims the game launched in 2026, but the reference text states the game was released on November 19, 2026, and the script's phrasing implies the launch happened in the year 2026 as a general fact, which is supported, but the specific timeline of the acquisition and launch is presented as a definitive history that contradicts the nuance of the provided reports regarding the development duration.
+
+TITLE: ग्रँड थेफ्ट ऑटो ६ गेमची जगभरात चर्चा | MahaSpark मराठी बातम्या
+THUMB: जीटीए ६ गेमची मोठी क्रेझ
+CAPTION: गेमिंग विश्वात ग्रँड थेफ्ट ऑटो ६ या नवीन गेमची मोठी चर्चा सुरू आहे. या गेमच्या निर्मितीत भारतीय डेव्हलपर्सचे मोठे योगदान आहे.
+KEYWORDS: GTA 6, Grand Theft Auto 6, Rockstar Games, Gaming, Video Game, Bengaluru, India, ग्रँड थेफ्ट ऑटो ६, रॉकस्टार गेम्स, गेमिंग
+MOOD: neutral
+SOURCES: https://www.lokmat.com/tech/grand-theft-auto-6-gets-release-after-13-year-wait-for-gamers-around-the-world-bengaluru-1600-developers-worked-pm-narendra-modi-x-post-a720/ | https://pudhari.news/soneri/gta-6-earns-35126-crore-on-day-one-beats-hollywood-blockbusters-in-just-one-day-rs98 | https://www.tv9marathi.com/videos/gta-6-global-launch-13-year-wait-ends-internet-explodes-as-rockstars-game-earns-billions-1808011.html
+
+=== SCENE 1 | title ===
+HEADLINE: ग्रँड थेफ्ट ऑटो ६ गेमची जगभरात चर्चा
+SPEECH: गेमिंग विश्वात ज्या गेमची अनेक वर्षांपासून प्रतीक्षा होती, तो ग्रँड थेफ्ट ऑटो सहा अखेर लॉन्च झाला आहे. या गेमने जगभरात मोठी खळबळ उडवून दिली असून, या गेमच्या निर्मितीमध्ये भारताचाही मोठा वाटा आहे. या गेमबद्दलची सर्व माहिती आपण या व्हिडिओमध्ये जाणून घेणार आहोत.
+
+=== SCENE 2 | points ===
+HEADLINE: गेमची वैशिष्ट्ये
+SPEECH: हा गेम अमेरिकेतील फ्लोरिडा राज्यापासून प्रेरित असलेल्या लिओनिडा या काल्पनिक राज्यात घडतो. यामध्ये लुसिया आणि जेसन ही दोन प्रमुख पात्रे आहेत, जी गुन्हेगारीच्या जगात अडकलेली दिसतात. हा गेम प्ले स्टेशन पाच आणि एक्स बॉक्स सिरीज एक्स आणि एस या प्लॅटफॉर्मवर खेळता येतो.
+ITEMS:
+- काल्पनिक शहर |  | काल्पनिक
+- प्रमुख पात्रे |  | पात्रे
+- उपलब्ध प्लॅटफॉर्म
+
+=== SCENE 3 | stat ===
+HEADLINE: भारतीय डेव्हलपर्सचे योगदान
+SPEECH: या जागतिक स्तरावरील गेमच्या निर्मितीत भारताचा मोठा वाटा आहे. रॉकस्टार गेम्सच्या बंगळुरू येथील स्टुडिओमधील एक हजार सहाशे पंधरा डेव्हलपर्सनी या गेमच्या निर्मितीमध्ये काम केले आहे. भारतीय टीमने गेममधील ओपन वर्ल्ड एन्व्हायर्नमेंट आणि वाईस बीच यांसारखी लोकेशन्स तयार करण्यात महत्त्वाचे योगदान दिले आहे.
+ITEMS:
+- डेव्हलपर्सची संख्या | १,६१५
+
+=== SCENE 4 | timeline ===
+HEADLINE: गेमचा प्रवास
+SPEECH: बंगळुरूमध्ये एक हजार नऊशे पंच्याण्णव मध्ये राजेश राव यांनी ध्रुव इंटरअॅक्टिव्हची सुरुवात केली होती. पुढे दोन हजार एकोणीस मध्ये रॉकस्टार गेम्सने या कंपनीचे अधिग्रहण केले. त्यानंतर आता दोन हजार सव्वीस मध्ये जीटीए सहा चे लॉन्च झाले आहे. या प्रवासात भारतीय डेव्हलपर्सचे योगदान अत्यंत महत्त्वाचे ठरले आहे.
+ITEMS:
+- १९९५ | ध्रुव इंटरअॅक्टिव्हची सुरुवात | सुरुवात
+- २०१९ | रॉकस्टार गेम्सद्वारे अधिग्रहण | अधिग्रहण
+- २०२६ | जीटीए ६ चे लॉन्च | लॉन्च
+
+=== SCENE 5 | points ===
+HEADLINE: कर्मचाऱ्यांसाठी सुट्टी
+SPEECH: या गेमची क्रेझ इतकी आहे की जगभरातील अनेक कंपन्यांनी आपल्या कर्मचाऱ्यांना हा गेम खेळण्यासाठी पगारी सुट्टी किंवा विशेष वेळ उपलब्ध करून दिला आहे. यामध्ये जपानमधील पॉकेटपेअर, लॉजिटेक आणि भारतातील काही कंपन्यांचाही समावेश आहे.
+ITEMS:
+- पगारी सुट्टी |  | सुट्टी
+- विशेष व्यवस्था
+
+=== SCENE 6 | summary ===
+HEADLINE: महत्त्वाचे मुद्दे
+SPEECH: थोडक्यात सांगायचे तर, तेरा वर्षांच्या प्रदीर्घ प्रतीक्षेनंतर हा गेम जगभरात लॉन्च झाला आहे. या गेमच्या निर्मितीत भारतीय डेव्हलपर्सचा मोठा वाटा आहे. गेमिंग विश्वात या लॉन्चची मोठी चर्चा असून, चाहत्यांकडून याला प्रचंड प्रतिसाद मिळत आहे.
+ITEMS:
+- १३ वर्षांची प्रतीक्षा
+- जागतिक स्तरावर लॉन्च |  | लॉन्च
+- भारतीय डेव्हलपर्सचा वाटा |  | वाटा
