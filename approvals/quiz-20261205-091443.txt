@@ -1,0 +1,88 @@
+# MahaSpark quiz script. Edit anything, save, then run:
+#   python scripts/quiz.py produce <this file>
+# Each question:  Q: question   A) B) C) D) four options   ANSWER: A, B, C or D   WHY: one-line explanation
+# Optional, only when the voice must say something different from the screen (for example an acronym spelled
+# out): QSPEECH:, ASPEECH: BSPEECH: CSPEECH: DSPEECH:, WHYSPEECH:   (Devanagari words only)
+# Lines starting with # are ignored. Delete a whole question block to drop it.
+
+TITLE: महाराष्ट्र आणि भारत सामान्य ज्ञान क्विझ | MahaSpark मराठी बातम्या
+CAPTION: महाराष्ट्र आणि भारताच्या इतिहासावर आधारित खास क्विझ. आपल्या ज्ञानाची चाचणी घेण्यासाठी नक्की पहा.
+KEYWORDS: महाराष्ट्र, भारत, सामान्य ज्ञान, क्विझ, इतिहास, महाराष्ट्र जीके, महाराष्ट्र क्विझ, Maharashtra GK, India GK, Quiz, Marathi News
+SOURCES: https://en.wikipedia.org/wiki/Eknath | https://en.wikipedia.org/wiki/Tata_Institute_of_Fundamental_Research | https://en.wikipedia.org/wiki/Shirdi_Sai_Baba | https://en.wikipedia.org/wiki/Peshwa | https://en.wikipedia.org/wiki/Aadhaar | https://en.wikipedia.org/wiki/Kho_kho
+
+=== Q1 ===
+Q: संत एकनाथांचा जन्म कोणत्या वर्षी झाला?
+QSPEECH: संत एकनाथांचा जन्म कोणत्या वर्षी झाला.
+A) १५३३
+B) १५९९
+C) १५६०
+D) १५४०
+ANSWER: A
+WHY: संत एकनाथांचा जन्म इ.स. १५३३ मध्ये पैठण येथे झाला.
+# PROOF in the reference text (check it before you approve): त्यांचा जन्म इ.स. १५३३ मध्ये पैठण येथे झाला.
+
+=== Q2 ===
+Q: टाटा मूलभूत संशोधन संस्था कोणत्या शहरात स्थापन झाली?
+QSPEECH: टाटा मूलभूत संशोधन संस्था कोणत्या शहरात स्थापन झाली.
+A) पुणे
+B) मुंबई
+C) बेंगळुरू
+D) हैदराबाद
+ANSWER: B
+WHY: टाटा मूलभूत संशोधन संस्था १९४५ साली मुंबई येथे स्थापन झाली.
+# PROOF in the reference text (check it before you approve): टाटा मूलभूत संशोधन संस्था (इंग्लिश: टाटा इन्स्टिट्यूट ऑफ फंडामेंटल रिसर्च) ही १९४५ साली जे. आर. डी. टाटा आणि डॉ. होमी जहांगीर भाभा यांच्या पुढाकाराने मुंबई येथे स्थापन झाली.
+
+=== Q3 ===
+Q: साईबाबांनी शिर्डीत कोणत्या दिवशी महासमाधी घेतली?
+QSPEECH: साईबाबांनी शिर्डीत कोणत्या दिवशी महासमाधी घेतली.
+A) दिवाळी
+B) दसरा
+C) गुढीपाडवा
+D) होळी
+ANSWER: B
+WHY: १५ ऑक्टोबर १९१८ रोजी दसऱ्याच्या दिवशी श्री साईबाबांनी शिर्डीत महासमाधी घेतली.
+# PROOF in the reference text (check it before you approve): १५ ऑक्टोबर १९१८ रोजी दसऱ्याच्या दिवशी श्री साईबाबांनी शिर्डीत महासमाधी घेतली.
+
+=== Q4 ===
+Q: पेशवे या शब्दाचा मूळ अर्थ काय आहे?
+QSPEECH: पेशवे या शब्दाचा मूळ अर्थ काय आहे.
+A) सर्वात मागे असलेला
+B) सर्वात पुढे असलेला
+C) राज्याचा रक्षक
+D) सैन्याचा प्रमुख
+ANSWER: B
+WHY: पेशवा हा पर्शियन शब्द असून त्याचा अर्थ सर्वात पुढे असलेला असा आहे.
+# PROOF in the reference text (check it before you approve): पेशवा हा पर्शियन(फारसी) शब्द असून त्याचा अर्थ 'सर्वात पुढे असलेला' असा आहे.
+
+=== Q5 ===
+Q: आधार कार्डवर किती अंकी अद्वितीय क्रमांक असतो?
+QSPEECH: आधार कार्डवर किती अंकी अद्वितीय क्रमांक असतो.
+A) १०
+B) १२
+C) १४
+D) १६
+ANSWER: B
+WHY: आधार कार्डवर १२ अंकी अद्वितीय क्रमांक छापलेला आहे.
+# PROOF in the reference text (check it before you approve): त्यावर १२ अंकी अद्वितीय क्रमांक छापलेला आहे
+
+=== Q6 ===
+Q: संत एकनाथांच्या पणजोबांचे नाव काय होते?
+QSPEECH: संत एकनाथांच्या पणजोबांचे नाव काय होते.
+A) जनार्दनस्वामी
+B) भानुदास
+C) सूर्यनारायण
+D) चक्रपाणी
+ANSWER: B
+WHY: संत भानुदास हे एकनाथांचे पणजोबा होते.
+# PROOF in the reference text (check it before you approve): संत भानुदास हे एकनाथांचे पणजोबा.
+
+=== Q7 ===
+Q: भारतीय विशिष्ट ओळख प्राधिकरण (UIDAI) ची स्थापना कोणत्या वर्षी झाली?
+QSPEECH: भारतीय विशिष्ट ओळख प्राधिकरण ची स्थापना कोणत्या वर्षी झाली.
+A) २००९
+B) २०१२
+C) २०१६
+D) २०१३
+ANSWER: C
+WHY: भारतीय विशिष्ट ओळख प्राधिकरण १२ जुलै २०१६ रोजी स्थापित केले गेले.
+# PROOF in the reference text (check it before you approve): भारतीय विशिष्ट ओळख प्राधिकरण (UIDAI) हा आधार कायदा २०१६ च्या तरतुदींनुसार इलेक्ट्रॉनिक्स आणि माहिती तंत्रज्ञान मंत्रालयाच्या अखत्यारीत भारत सरकारने १२ जुलै २०१६ रोजी स्थापित केलेला वैधानिक प्राधिकरण आहे.
