@@ -40,10 +40,10 @@ const Title: React.FC<{scene: LongScene; pin?: GeoPin}> = ({scene, pin}) => {
       {pin ? (
         <div style={{position: 'absolute', right: 110, top: 215}}><GeoMap pin={pin} scale={1} /></div>
       ) : (
-        <div style={{position: 'absolute', right: 130, top: 250, width: 430, height: 430, borderRadius: '50%', border: `10px solid ${ACCENT}`, opacity: 0.25 + 0.1 * Math.sin(t * 2), transform: `scale(${0.9 + 0.1 * p})`}} />
+        <div style={{position: 'absolute', right: 130, top: 250, width: 430, height: 430, borderRadius: '50%', border: `10px solid ${ACCENT}`, opacity: 0.16 * p}} />
       )}
       <div style={{width: 220 * p, height: 14, background: ACCENT2, marginBottom: 30}} />
-      <KineticText text={scene.headline} startSeconds={0.15} stagger={0.09} style={{color: COLORS.white, fontWeight: 800, fontSize: scene.headline.length <= 34 ? 132 : 108, lineHeight: 1.18, maxWidth: pin ? 1000 : 1450, textShadow: '0 6px 30px rgba(0,0,0,0.6)'}} />
+      <KineticText text={scene.headline} startSeconds={0.15} stagger={0.09} style={{color: COLORS.white, fontWeight: 800, fontSize: scene.headline.length <= 34 ? 132 : 108, lineHeight: 1.18, maxWidth: pin ? 1000 : 1450, textShadow: '0 3px 16px rgba(0,0,0,0.55)'}} />
       {scene.subtitle ? <div style={{color: ACCENT, fontWeight: 700, fontSize: 56, marginTop: 28, maxWidth: pin ? 1000 : 1450, opacity: subtitleIn}}>{scene.subtitle}</div> : null}
     </div>
   );

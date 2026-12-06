@@ -171,7 +171,7 @@ LINE_STUDIOS = {
     ),
     "quiz": (
         "ChalkboardStudio", "BlueprintStudio", "DataMapStudio",
-        "ArcadeGridStudio", "ConfettiStudio", "SpotlightStageStudio", "BuzzerRingsStudio",
+        "SpotlightStageStudio", "BuzzerRingsStudio",  # arcade and confetti looks were dropped: too playful for the brand
     ),
 }
 

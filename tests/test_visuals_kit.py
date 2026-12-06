@@ -120,4 +120,4 @@ def test_aurora_and_orbit_studios_are_explainer_only_and_registered():
         assert n in registry and n in types and n in theme
         assert (ROOT / f"remotion/src/studios/{n}.tsx").exists()
     video = (ROOT / "remotion/src/long/LongVideo.tsx").read_text(encoding="utf-8")
-    assert "SceneSweep" in video and "'explainer'" in video
+    assert "SceneSweep" not in video and "'explainer'" in video  # the sweep and corner brackets were removed (gimmicky)

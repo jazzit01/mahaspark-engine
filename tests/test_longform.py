@@ -510,3 +510,70 @@ def test_topic_sources_puts_the_gemini_research_first(monkeypatch):
     monkeypatch.setattr(drafts, "topic_reports", lambda *a, **k: [])
     text, urls = drafts.topic_sources("आयपीएल", research=True)
     assert text.startswith("[Research notes by Gemini]") and urls == ["https://example.org/r"]
+
+
+# ----- freshness: today's date and dated headlines ------------------------------------------------
+
+
+def test_prompt_carries_todays_date_and_the_freshness_rules():
+    import research
+    from datetime import datetime
+
+    assert research.today_text(datetime(2026, 12, 6, 9, 0, tzinfo=research.IST)) == "6 December 2026"
+    prompt = explainer.build_prompt("लाडकी बहीण योजना", "", "text", "", custom=True)
+    assert "TODAY'S DATE" in prompt and "LATEST developments" in prompt and "Never describe an old status" in prompt
+
+
+def test_research_prompt_demands_current_status_and_topic_type():
+    import research
+
+    assert "TOPIC TYPE: CURRENT" in research.RESEARCH_SYSTEM and "LATEST:" in research.RESEARCH_SYSTEM
+    assert research.today_text() in research.research_prompt("x")
+    assert research.is_current("TOPIC TYPE: CURRENT\nLATEST: x") and not research.is_current("TOPIC TYPE: EVERGREEN")
+
+
+def test_latest_headlines_are_dated_newest_first_and_never_raise():
+    import time
+    import research
+
+    class Feed:
+        def __init__(self, entries):
+            self.entries = entries
+
+    def e(title, y, m, d):
+        return {"title": title, "published_parsed": time.struct_time((y, m, d, 0, 0, 0, 0, 0, 0))}
+
+    def parse(url):
+        return Feed([e("जुनी बातमी", 2026, 10, 1), e("नवी बातमी", 2026, 12, 3)]) if "hl=mr" in url else Feed([e("नवी बातमी", 2026, 12, 3)])
+
+    lines = research.latest_headlines("योजना", parse=parse)
+    assert lines == ["- 2026-12-03 | नवी बातमी", "- 2026-10-01 | जुनी बातमी"]
+    assert research.latest_headlines("x", parse=lambda url: (_ for _ in ()).throw(RuntimeError("down"))) == []
+
+
+def test_topic_sources_adds_headlines_for_a_current_topic_only(monkeypatch):
+    import research
+    import wiki_sources
+
+    monkeypatch.setattr(wiki_sources, "fetch_topic", lambda t: None)
+    monkeypatch.setattr(drafts, "topic_reports", lambda *a, **k: [])
+    monkeypatch.setattr(research, "latest_headlines", lambda topic: ["- 2026-12-03 | नवी बातमी"])
+    monkeypatch.setattr(research, "dossier", lambda topic: ("TOPIC TYPE: CURRENT\nnotes", []))
+    text, _ = drafts.topic_sources("योजना", research=True)
+    assert "नवी बातमी" in text
+    monkeypatch.setattr(research, "dossier", lambda topic: ("TOPIC TYPE: EVERGREEN\nnotes", []))
+    text, _ = drafts.topic_sources("शिवनेरी", research=True)
+    assert "नवी बातमी" not in text
+
+
+def test_visual_polish_rules_are_in_the_remotion_code():
+    from config import ROOT
+
+    src = ROOT / "remotion/src"
+    quiz = (src / "long/QuizScenes.tsx").read_text(encoding="utf-8")
+    assert "92 : " in quiz and "optionFontSize" in quiz  # big question and option text
+    assert "Math.sin(t * 2) * 3" not in quiz  # no wobbling glyph
+    assert "return 0;" in (src / "long/Transitions.tsx").read_text(encoding="utf-8") or "=> 0;" in (src / "long/Transitions.tsx").read_text(encoding="utf-8")
+    assert "HEADLINE_MOTION_ENABLED = false" in (src / "HeadlineMotion.tsx").read_text(encoding="utf-8")
+    kit = (src / "long/kit.tsx").read_text(encoding="utf-8")
+    assert "damping: 200" in kit and "scale(${0.86" not in kit

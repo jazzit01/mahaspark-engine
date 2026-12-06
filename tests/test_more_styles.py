@@ -45,7 +45,8 @@ def test_thumbnail_styles_rotate_but_the_first_stays_and_photo_styles_need_a_pho
 
 NEW_REEL = ["TickerStreamStudio", "PaperCutStudio", "CityGridStudio", "PrismBeamsStudio"]
 NEW_EXPLAINER = ["NotebookStudio", "TimelineRailStudio", "MindMapStudio", "StarfieldStudio"]
-NEW_QUIZ = ["ArcadeGridStudio", "ConfettiStudio", "SpotlightStageStudio", "BuzzerRingsStudio"]
+NEW_QUIZ = ["SpotlightStageStudio", "BuzzerRingsStudio"]  # arcade/confetti files stay but are not in the pool
+PLAYFUL = ["ArcadeGridStudio", "ConfettiStudio"]
 
 
 def test_new_studios_exist_and_are_registered_everywhere():
@@ -73,5 +74,5 @@ def test_explainer_and_quiz_have_their_own_pools():
     explainer = {longform.pick_studio(f"t{i}", "explainer") for i in range(400)}
     quiz = {longform.pick_studio(f"t{i}", "quiz") for i in range(400)}
     assert set(NEW_EXPLAINER) <= explainer and not set(NEW_QUIZ) & explainer
-    assert set(NEW_QUIZ) <= quiz and not set(NEW_EXPLAINER) & quiz
+    assert set(NEW_QUIZ) <= quiz and not set(NEW_EXPLAINER) & quiz and not set(PLAYFUL) & quiz
     assert "BreakingNewsStudio" not in explainer | quiz

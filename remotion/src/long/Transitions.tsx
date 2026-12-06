@@ -3,10 +3,10 @@ import {AbsoluteFill, interpolate, useCurrentFrame} from 'remotion';
 import {ACCENT, ACCENT2} from './kit';
 
 export const TRANSITION_IN_FRAMES = 14;
-export const TRANSITION_KINDS = 3;
+export const TRANSITION_KINDS = 1; // one calm dissolve: no wipes, flashes or streaks (they read as amateur)
 
-/** Which look a cut gets: wipe, zoom-through or light streak, rotating with the scene number (so no two cuts in a row match). */
-export const transitionKind = (sceneIndex: number): number => sceneIndex % TRANSITION_KINDS;
+/** Which look a cut gets. Only the dissolve is used now; the old wipe/zoom/streak code below stays for old props. */
+export const transitionKind = (_sceneIndex: number): number => 0;
 
 /** Content motion at the start of a scene: the zoom-through pushes in from slightly larger. */
 export const useEnterStyle = (kind: number): React.CSSProperties => {
@@ -22,7 +22,8 @@ export const TransitionOverlay: React.FC<{kind: number}> = ({kind}) => {
   const frame = useCurrentFrame();
   if (frame > TRANSITION_IN_FRAMES + 2) return null;
   const p = interpolate(frame, [0, TRANSITION_IN_FRAMES], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  if (kind === 0) {
+  if (kind === 0) return null;
+  if (kind === 3) {
     // brand-coloured panel sweeps across left to right, leaving a thin bright edge
     const x = interpolate(p, [0, 1], [-105, 105]);
     return (
