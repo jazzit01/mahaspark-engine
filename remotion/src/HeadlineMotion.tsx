@@ -48,6 +48,9 @@ const radial = (color: string, opacity: number, size: number, x: number, y: numb
  * light sweep that crosses the frame as the scene arrives, and a warm glow right behind the text that swells with
  * the anchor's voice. Pure CSS gradients (cheap to render), no text, no assets.
  */
+/** Off: the voice-swelling glow behind the headline read as cheap (owner feedback); the studio and a plain scrim carry the scene. */
+export const HEADLINE_MOTION_ENABLED = false;
+
 export const HeadlineMotion: React.FC<Props> = ({palette, words, startFrame, index, overMedia}) => {
   const frame = useCurrentFrame();
   const {fps, width, height} = useVideoConfig();

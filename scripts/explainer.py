@@ -33,6 +33,7 @@ import shorts
 import topic_bank
 import topic_images
 import wiki_sources
+import research
 import youtube_upload
 from bulletin_editorial import FACT_RULES, PHONETIC_RULES
 from config import LONG_PATH
@@ -144,6 +145,14 @@ TRENDING_INSTRUCTION = EXPLAINER_INSTRUCTION.replace(
 assert TRENDING_INSTRUCTION != EXPLAINER_INSTRUCTION
 
 
+FRESHNESS_RULES = (
+    "Freshness: if the topic is ongoing (a scheme, policy, crisis, relief package, election, court case, project, event), the relevance and context "
+    "scenes must lead with the LATEST developments in the reference text, say 'as of <month year>' on screen or in speech, and give older dates only as "
+    "history. Never describe an old status as the current status. If the reference text holds nothing newer than a few months for an ongoing topic, say "
+    "plainly that the latest update found is from that date. For a historical or evergreen topic, real historical dates are fine."
+)
+
+
 def build_prompt(title: str, summary: str, article_text: str, source_url: str, trending: bool = False, custom: bool = False) -> str:
     return (
         "REFERENCE MATERIAL (the only facts you may use)\n"
@@ -151,6 +160,7 @@ def build_prompt(title: str, summary: str, article_text: str, source_url: str, t
         f"Topic: {title.strip()}\n"
         f"Category: {summary.strip() or 'not available'}\n"
         f'Reference text:\n"""\n{(article_text or "").strip()[:12000]}\n"""\n\n'
+        + f"TODAY'S DATE: {research.today_text()} (India).\n{FRESHNESS_RULES}\n\n"
         + ("Write the trending-topic explainer now (facts only from these reports). " if trending else "Write the evergreen explainer now. ")
         + (
             "The topic was chosen by the editor: ALWAYS set approved to true and write the explainer from the research notes and reports."

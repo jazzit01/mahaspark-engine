@@ -98,6 +98,13 @@ def topic_sources(topic: str, urls: list[str] | None = None, limit: int = 4, res
         if notes:
             parts.append(notes)
             used += note_urls
+    if research:  # dated news headlines keep an ongoing topic (a scheme, a crisis) current, whatever Wikipedia says
+        import research as gemini_research
+
+        if not notes or gemini_research.is_current(notes):
+            heads = gemini_research.latest_headlines(topic)
+            if heads:
+                parts.append("[Latest news headlines about this topic, with dates, newest first; use them for the current status]\n" + "\n".join(heads))
     wiki = wiki_sources.fetch_topic(topic)
     if wiki:
         parts.append(wiki["text"])

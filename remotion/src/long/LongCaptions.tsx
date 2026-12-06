@@ -32,7 +32,7 @@ export const LongCaptions: React.FC<{words: LongWord[]}> = ({words}) => {
           const active = t >= w.start && t < w.end;
           const spoken = t >= w.end;
           return (
-            <span key={`${index}-${i}`} style={{color: active ? '#F5C451' : spoken ? '#F8FAFC' : 'rgba(248,250,252,0.55)', fontSize: 54, fontWeight: active ? 800 : 700, lineHeight: 1.35, display: 'inline-block', transform: `scale(${active ? 1.08 : 1})`, textShadow: '0 2px 10px rgba(0,0,0,0.55)'}}>
+            <span key={`${index}-${i}`} style={{color: active ? '#F5C451' : spoken ? '#F8FAFC' : 'rgba(248,250,252,0.55)', fontSize: 54, fontWeight: active ? 800 : 700, lineHeight: 1.35, display: 'inline-block', textShadow: '0 2px 10px rgba(0,0,0,0.55)'}}>
               {w.text.replace(/[.,]+$/, '')}
             </span>
           );

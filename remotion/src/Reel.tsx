@@ -2,7 +2,7 @@ import React from 'react';
 import {AbsoluteFill, Audio, Sequence, interpolate, staticFile, useVideoConfig} from 'remotion';
 import {Backdrop} from './Backdrop';
 import {Captions} from './Captions';
-import {HeadlineMotion} from './HeadlineMotion';
+import {HEADLINE_MOTION_ENABLED, HeadlineMotion} from './HeadlineMotion';
 import {
   BED_DUCK, BED_VOLUME,
   OUTRO_SECONDS,
@@ -100,7 +100,7 @@ export const Reel: React.FC<Story> = (story) => {
 
       {scenes.map((scene, i) => (
         <Sequence key={i} from={starts[i]} durationInFrames={Math.max(1, ends[i] - starts[i])} layout="none">
-          <HeadlineMotion palette={scene.media ? overMedia(palette) : palette} words={story.words} startFrame={starts[i]} index={i} overMedia={Boolean(scene.media)} />
+          {HEADLINE_MOTION_ENABLED ? <HeadlineMotion palette={scene.media ? overMedia(palette) : palette} words={story.words} startFrame={starts[i]} index={i} overMedia={Boolean(scene.media)} /> : null}
           <SceneCard
             headline={scene.headline}
             description={scene.description}

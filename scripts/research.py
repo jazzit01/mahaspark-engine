@@ -8,8 +8,19 @@ explainer is written and checked against, next to Wikipedia and the person's own
 from __future__ import annotations
 
 import re
+from datetime import datetime, timedelta, timezone
+from urllib.parse import quote
 
 import llm_providers as lp
+
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+def today_text(now: datetime | None = None) -> str:
+    """Today's date in India, e.g. '6 December 2026'."""
+    d = (now or datetime.now(IST)).astimezone(IST)
+    return f"{d.day} {d.strftime('%B %Y')}"
+
 
 RESEARCH_SYSTEM = """
 You are a careful research editor preparing a fact dossier for a Marathi news channel's explainer video on ONE topic.
@@ -19,7 +30,14 @@ Give exact dates, numbers and names only when you are sure; otherwise leave the 
 sure about with "UNVERIFIED:". No opinions, no rumours, no personal-life gossip; for a person, only the public role.
 For a current or upcoming topic, say plainly what is known and attribute claims to who made them.
 
+FRESHNESS IS CRITICAL. Today's date is {today}. First decide the topic type and write it as the very first line:
+"TOPIC TYPE: CURRENT" (a scheme, policy, crisis, relief package, election, court case, project, product or any ongoing
+matter whose facts change) or "TOPIC TYPE: EVERGREEN" (history, science, a concept, a person's past). For a CURRENT topic
+search for the NEWEST information (the last 60 days first), give its status as of today with exact dates, and never present
+old information as the current position; say plainly when the latest update you could find is old.
+
 Organise the dossier under exactly these headings:
+LATEST: (CURRENT topics only) the newest developments, newest first, each with its date, and the status as of today.
 HOOK: the single most surprising or important fact, and the question a viewer would ask.
 DEFINITION: what it is, in two or three plain sentences.
 RELEVANCE: why it matters to people in Maharashtra and India today.
@@ -32,7 +50,7 @@ MIN_DOSSIER_CHARS = 700
 
 
 def research_prompt(topic: str) -> str:
-    return f"Topic: {topic.strip()}\n\nWrite the research dossier now (about 600 to 900 words)."
+    return f"Today is {today_text()}.\nTopic: {topic.strip()}\n\nWrite the research dossier now (about 600 to 900 words)."
 
 
 def _grounding_urls(response) -> list[str]:
@@ -52,7 +70,7 @@ def _grounding_urls(response) -> list[str]:
 def _call_gemini(model: str, key: str, prompt: str, grounded: bool):
     client = lp.genai.Client(api_key=key)
     tools = [lp.types.Tool(google_search=lp.types.GoogleSearch())] if grounded else None
-    config = lp.types.GenerateContentConfig(system_instruction=RESEARCH_SYSTEM, temperature=0.2, tools=tools)
+    config = lp.types.GenerateContentConfig(system_instruction=RESEARCH_SYSTEM.replace("{today}", today_text()), temperature=0.2, tools=tools)
     response = client.models.generate_content(model=model, contents=prompt, config=config)
     return response.text or "", _grounding_urls(response)
 
@@ -85,3 +103,33 @@ def dossier(topic: str, call=_call_gemini) -> tuple[str, list[str]]:
                     return f"[Research notes by Gemini{' with Google Search' if grounded else ''}]\n{text}", urls
     print("⚠️ Gemini research gave nothing usable; using Wikipedia and your links only.")
     return "", []
+
+
+def is_current(notes: str) -> bool:
+    """True when the dossier says the topic is an ongoing one (its first line, 'TOPIC TYPE: CURRENT')."""
+    return bool(re.search(r"TOPIC TYPE:\s*\**CURRENT", notes or "", flags=re.I))
+
+
+def latest_headlines(topic: str, days: int = 60, limit: int = 12, parse=None) -> list[str]:
+    """Dated headlines about the topic from the last ``days`` days (Google News RSS), newest first, as plain lines.
+    Never raises; returns [] when the feed is unreachable."""
+    if parse is None:
+        import feedparser
+
+        parse = feedparser.parse
+    rows: dict[str, tuple] = {}
+    for hl, gl, ceid in (("mr", "IN", "IN:mr"), ("en-IN", "IN", "IN:en")):
+        url = f"https://news.google.com/rss/search?q={quote(topic)}+when:{days}d&hl={hl}&gl={gl}&ceid={ceid}"
+        try:
+            entries = parse(url).entries
+        except Exception as exc:  # noqa: BLE001
+            print(f"⚠️ Latest-news search failed: {str(exc)[:80]}")
+            continue
+        for e in entries[:20]:
+            title = re.sub(r"\s+", " ", str(e.get("title") or "")).strip()
+            stamp = e.get("published_parsed")
+            if not title or not stamp or title in rows:
+                continue
+            rows[title] = (tuple(stamp)[:6], str((e.get("source") or {}).get("title", "")) if hasattr(e.get("source", None), "get") else "")
+    ordered = sorted(rows.items(), key=lambda kv: kv[1][0], reverse=True)[:limit]
+    return [f"- {y:04d}-{m:02d}-{d:02d} | {title}" + (f" ({src})" if src else "") for title, ((y, m, d, *_), src) in ordered]
