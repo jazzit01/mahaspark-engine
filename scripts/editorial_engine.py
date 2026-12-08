@@ -107,6 +107,8 @@ class Story(BaseModel):
 # ----- deterministic editorial rules ----------------------------------------------------------
 
 FORBIDDEN_PHRASES = [
+    "धक्कादायक", "तुम्ही विश्वास ठेवणार नाही", "विश्वास बसणार नाही", "पाहून हादराल", "एक मोठी बातमी", "मोठा खुलासा",
+    "तुम्हाला माहिती आहे का",
     # Stiff agency clichés: the institution or leader must be named inside the sentence instead.
     "अधिकृत माहितीनुसार",
     "वृत्तानुसार",
@@ -401,6 +403,26 @@ TITLE_SUFFIXES = (" | MahaSpark मराठी बातम्या", " | Maha
 MAX_TITLE_CHARS = 100  # YouTube Shorts limit
 
 
+HOOK_WEAK_OPENERS = ("एक मोठी बातमी", "मोठी बातमी", "ताजी बातमी", "आजची बातमी", "नमस्कार", "मित्रांनो", "तुम्हाला माहिती")
+MIN_SOCIAL_TITLE = 35
+
+
+def copy_problems(raw_title: str, hook: str) -> None:
+    """The headline-writer's craft rules for the title and the hook. Raises ValueError (one repair attempt)."""
+    raw = re.sub(r"\s+", " ", str(raw_title or "")).strip()
+    if raw and len(raw) < MIN_SOCIAL_TITLE:
+        raise ValueError(
+            f"social_title has {len(raw)} characters; write a search-optimised title of {MIN_SOCIAL_TITLE} to 90 characters: "
+            "the main keyword (place, person, institution or event) first, then the strongest fact."
+        )
+    if any(m in raw for m in "?!"):
+        raise ValueError("social_title must be a statement: no question mark and no exclamation mark.")
+    first = str(hook or "").strip()
+    for weak in HOOK_WEAK_OPENERS:
+        if first.startswith(weak):
+            raise ValueError(f'The hook must not open with "{weak}"; start with the concrete subject and the strongest fact.')
+
+
 def polish_title(title: str) -> str:
     """Tidy the model's social title and add the channel suffix when it still fits in 100 characters."""
     title = re.sub(r"[#\"“”‘’]|[\U0001F300-\U0001FAFF\u2600-\u27BF]", "", str(title or ""))
@@ -487,7 +509,8 @@ def validate_story(
         raise ValueError(f"category is longer than {MAX_CATEGORY_CHARS} characters.")
 
     social_title = polish_title(str(data.get("social_title", "")).strip() or scenes[0]["headline"])
-    social_caption = str(data.get("social_caption", "")).strip() or scenes[0]["description"]
+    copy_problems(str(data.get("social_title", "")), scenes[0]["tts_text"])
+    social_caption = re.sub(r"[?!]", ".", str(data.get("social_caption", "")).strip()) or scenes[0]["description"]
     hashtags = clean_hashtags(data.get("hashtags", ""))
     keywords = clean_keywords(data.get("seo_keywords", []))
 

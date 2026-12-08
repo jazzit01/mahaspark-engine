@@ -76,3 +76,36 @@ def test_explainer_and_quiz_have_their_own_pools():
     assert set(NEW_EXPLAINER) <= explainer and not set(NEW_QUIZ) & explainer
     assert set(NEW_QUIZ) <= quiz and not set(NEW_EXPLAINER) & quiz and not set(PLAYFUL) & quiz
     assert "BreakingNewsStudio" not in explainer | quiz
+
+
+def test_years_and_round_amounts_are_spoken_the_way_an_anchor_says_them():
+    import marathi_numbers as mn
+
+    assert mn.numbers_to_words("1858") == "अठराशे अठ्ठावन्न"
+    assert mn.numbers_to_words("1947 मध्ये") == "एकोणीसशे सत्तेचाळीस मध्ये"
+    assert mn.numbers_to_words("1857 चा उठाव") == "अठराशे सत्तावन्न चा उठाव"
+    assert mn.numbers_to_words("1500") == "पंधराशे" and mn.numbers_to_words("1900") == "एकोणीसशे"
+    assert mn.numbers_to_words("2026") == "दोन हजार सव्वीस" and mn.numbers_to_words("1000") == "एक हजार"
+    assert mn.numbers_to_words("₹1,200 कोटी") == "एक हजार दोनशे कोटी रुपये"  # comma form keeps the thousands wording
+
+
+def test_spoken_years_come_back_as_plain_digits_in_captions():
+    import marathi_numbers as mn
+
+    words = [{"text": t, "start": i, "end": i + 1} for i, t in enumerate("सन अठराशे अठ्ठावन्न मध्ये".split())]
+    assert [w["text"] for w in mn.caption_words(words)] == ["सन", "१८५८", "मध्ये"]
+    assert mn.words_to_digits("अठराशे सत्तावन्न") == "१८५७"
+
+
+def test_copy_rules_reject_weak_titles_and_hooks():
+    import pytest
+    from scripts import editorial_engine as ee
+    ee.copy_problems("पुणे मेट्रो: स्वारगाव ते कात्रज मार्गाला मंजुरी", "पुणे मेट्रोच्या विस्ताराला मंजुरी मिळाली.")
+    ee.copy_problems("", "x")
+    with pytest.raises(ValueError):
+        ee.copy_problems("मेट्रो मंजूर", "हुक")
+    with pytest.raises(ValueError):
+        ee.copy_problems("पुणे मेट्रो: स्वारगाव ते कात्रज मार्गाला मंजुरी मिळेल का?", "हुक")
+    with pytest.raises(ValueError):
+        ee.copy_problems("पुणे मेट्रो: स्वारगाव ते कात्रज मार्गाला मंजुरी", "एक मोठी बातमी आहे.")
+    assert ee.find_forbidden("हे धक्कादायक आहे")

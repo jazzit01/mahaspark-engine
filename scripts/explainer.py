@@ -69,7 +69,7 @@ supplied schema, nothing else.
 ══════════ EXPLAINER FORMAT ══════════
 Write 6 to 10 scenes in this REQUIRED STRUCTURE. Every scene has a "section" (one of hook, definition, relevance,
 mechanism, context, wrapup) and the sections must appear in exactly this order, each at least once; a section may use two scenes:
-  1. hook        scene 1, kind "title": a 3 to 4 second hook (a surprising fact or the viewer's question) plus what this video explains.
+  1. hook        scene 1, kind "title": a 3 to 4 second hook like a documentary opening: the single most surprising verified fact, a number, or the question the viewer really has (no greeting, never "आज आपण पाहूया"), then one line on what this video explains.
   2. definition  what it is, in plain words (kind "points" or "compare").
   3. relevance   why it matters to people in Maharashtra and India today (kind "stat", "chart" or "points").
   4. mechanism   how it works or happens, step by step, cause and effect (kind "steps" or "compare").
@@ -94,9 +94,12 @@ If the reference text is thin on a section, still cover it with the facts it doe
   never spelled-out numbers, no emoji, no English words, no quotation marks except inside a quote value.
   Headline at most {MAX_HEADLINE} characters, subtitle at most {MAX_SUBTITLE}, label at most {MAX_LABEL}, value at most {MAX_VALUE}.
   Every number, date and quote must be in the source.
-- "thumb_text": 3 to 5 words, at most 30 characters, for the YouTube thumbnail: a curious question or the hook of the story
-  (for example "पाणी योजना खरंच मंजूर?"); any number in it must be in the source.
-- "title" (the video title, at most 95 characters, keyword first, a complete line), "social_caption" (2-3 sentences),
+- "thumb_text": 3 to 5 words, at most 30 characters, for the YouTube thumbnail: ONE focal idea that creates curiosity
+  and stays honest: a sharp question about the real stake or the single most surprising verified fact (for example
+  "पाणी योजना खरंच मंजूर?", "१८५७ मध्ये काय घडलं?"). It must name the subject and must not repeat the title; any number in it
+  must be in the source.
+- "title" (the video title, 55 to 95 characters, keyword first, then the angle that answers the viewer's real question,
+  e.g. "लाडकी बहीण योजना: कोणाला किती पैसे आणि कधी?"; a complete line, no clickbait, no "धक्कादायक"), "social_caption" (2-3 sentences),
   "seo_keywords" (8-12, Marathi and English), "audio_mood" one of
 {_MOODS}
 - A timeless explainer: no "today", "this week", "recently" or news framing. Use the Marathi names and terms of the
@@ -257,8 +260,10 @@ def validate_explainer(data: dict, source_text: str, require_sections: bool = Fa
         raise ValueError(f"The explainer has {total_words} spoken words; it must be {MIN_TOTAL_WORDS} to {MAX_TOTAL_WORDS}.")
 
     title = ee.polish_title(_clean(data.get("title")))
-    if not 20 <= len(title) <= 95:
-        raise ValueError(f"title has {len(title)} characters; it must be 20 to 95.")
+    if not 30 <= len(title) <= 95:
+        raise ValueError(f"title has {len(title)} characters; it must be 30 to 95: keyword first, then the angle that answers the viewer's question.")
+    if any(m in title for m in "?!") and title.count("?") + title.count("!") > 1:
+        raise ValueError("title may carry at most one question mark and no exclamation marks.")
     mood = data.get("audio_mood") if data.get("audio_mood") in AUDIO_MOODS else "neutral"
     thumb = words_to_digits(_clean(data.get("thumb_text")))
     if len(thumb) > 34 or any(n not in allowed for n in ee.source_numbers(thumb)):
