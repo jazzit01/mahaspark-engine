@@ -63,7 +63,8 @@ fact chips, so keep each under 40 characters):
 - Scene 1 is the HOOK: one sharp, weighty sentence of 8 to 12 spoken words (about 3 to 4 seconds). Lead with
   the single strongest verified fact or its human consequence, the way a news editor writes a top line:
   concrete subject, strong active verb, a number or a name when the source has one. It must create pull through
-  stakes and substance, never through teasing. No question marks, no "तुम्हाला माहिती आहे का", no clickbait,
+  stakes and substance, never through teasing. Think of the one sentence a viewer would repeat to a friend. Never open with
+  "एक मोठी बातमी", a greeting or the channel name. No question marks, no "तुम्हाला माहिती आहे का", no clickbait,
   no creator or YouTuber slang, no exclamation marks, no vague openers like "एक मोठी बातमी".
 - Write crisp, fluid, modern broadcast Marathi that is easy to hear: short sentences (at most 18 words),
   active voice, one idea per sentence, the most important fact first.
@@ -140,14 +141,17 @@ F. Spell every name of a person, institution, place and scheme in Devanagari exa
 {_THEME_LINES}
 - "audio_mood": choose exactly one:
 {_MOOD_LINES}
-- "social_title": a polished, search-optimised Marathi headline of 45 to 70 characters for Telegram, YouTube
-  Shorts and Facebook (the channel name is added automatically, do not write it). Pattern: the main keyword
-  (place, person, institution or event people would search) first, a colon or comma, then the strongest fact,
-  for example "पुणे मेट्रो: स्वारगाव ते कात्रज मार्गाला मंजुरी". Put a number or a decision in it when the
-  source has one. Factual, active, no clickbait, no emoji, no hashtags, no quotation marks, no full stop.
+- "social_title": a polished, search-optimised Marathi headline of 55 to 90 characters (never under 35) for Telegram,
+  YouTube Shorts and Facebook (the channel name is added automatically, do not write it). Write it like a news
+  desk SEO editor: the main keyword people would search (place, person, institution, scheme or event) FIRST, then a
+  colon, then the strongest verified fact or decision, ideally with a number, a name or a consequence, for example
+  "पुणे मेट्रो: स्वारगाव ते कात्रज मार्गाला मंजुरी". It must make the reader want to know more through
+  substance, never through teasing; it must promise nothing the story does not deliver. It is a statement: no
+  question mark, no exclamation mark, no emoji, no hashtags, no quotation marks, no full stop, no "धक्कादायक".
 - "social_caption": 3 or 4 neutral Marathi sentences (at most 600 characters) written like a news-site
-  description: the first sentence carries the main keyword and the core fact, then who/where/when and the next
-  step. Use the names and place names exactly as they are searched. No questions, no sign-off.
+  description: the first sentence carries the main keyword and the core fact in a fresh wording (not a copy of
+  the title), the second adds who/where/when or the reason, the last gives the status or the next official step.
+  The second sentence should make a reader of the headline want the rest of the story. Use the names and place names exactly as they are searched. No questions, no sign-off.
 - "seo_keywords": 8 to 12 search keywords and phrases, a mix of Marathi and English (for example the place
   name in both scripts, the person or institution, the event type, "Maharashtra news", "मराठी बातम्या").
   Only terms that the story is genuinely about.

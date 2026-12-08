@@ -37,6 +37,11 @@ _HUNDREDS = {
     "शंभर": 100, "एकशे": 100, "दोनशे": 200, "तीनशे": 300, "चारशे": 400, "पाचशे": 500, "सहाशे": 600, "सातशे": 700,
     "आठशे": 800, "नऊशे": 900,
 }
+_YEAR_HUNDREDS = {  # the anchor's form of 1100-1999 (अठराशे अठ्ठावन्न = 1858); shown on screen without a thousands comma
+    "अकराशे": 1100, "बाराशे": 1200, "तेराशे": 1300, "चौदाशे": 1400, "पंधराशे": 1500, "सोळाशे": 1600, "सतराशे": 1700,
+    "अठराशे": 1800, "एकोणीसशे": 1900,
+}
+_HUNDREDS.update(_YEAR_HUNDREDS)
 _BIG = {"हजार": 1000}  # lakh and crore stay as unit words after the digits (५ लाख, १२ कोटी)
 _TRAILING_UNITS = {"लाख", "कोटी"}
 _DIGITS = str.maketrans("0123456789", "०१२३४५६७८९")
@@ -118,7 +123,7 @@ def convert_tokens(tokens: list[str]) -> list[tuple[str, int, int]]:
             items.append((tokens[i], i, i))
             i += 1
             continue
-        text = dev_digits(_group(value))
+        text = dev_digits(str(value) if run[0] in _YEAR_HUNDREDS else _group(value))
         consumed_to = last
         # percent and rupees
         if nxt in ("टक्के", "टक्का"):
@@ -195,6 +200,24 @@ def int_to_words(n: int) -> str:
     return " ".join(parts)
 
 
+def hundreds_style(n: int) -> str:
+    """1100-1999 the way a Marathi anchor says them: 1858 -> अठराशे अठ्ठावन्न, 1500 -> पंधराशे, 1947 -> एकोणीसशे सत्तेचाळीस.
+    (2000 and up stay 'दोन हजार सव्वीस'; 1000-1099 stay 'एक हजार ...'.)"""
+    head, rest = divmod(n, 100)
+    return _CANON[head] + "शे" + (f" {_CANON[rest]}" if rest else "")
+
+
+def spoken_number(text: str) -> int | None | str:
+    """Words for one written number. A plain 4-digit 1100-1999 (a year, or an amount like 1500) uses the hundreds form;
+    a number written with commas (1,200) keeps the thousands form."""
+    n = _clean_int(text)
+    if n is None:
+        return None
+    if "," not in text and 1100 <= n <= 1999:
+        return hundreds_style(n)
+    return int_to_words(n)
+
+
 def _clean_int(text: str) -> int | None:
     digits = text.replace(",", "")
     return int(digits) if digits.isdigit() and int(digits) <= _MAX_SPOKEN else None
@@ -222,8 +245,8 @@ def numbers_to_words(text: str) -> str:
         return s
 
     def whole(m: re.Match) -> str:
-        n = _clean_int(m.group(0))
-        return int_to_words(n) if n is not None else m.group(0)
+        spoken = spoken_number(m.group(0))
+        return spoken if spoken is not None else m.group(0)
 
     # rupees: ₹1,200 कोटी  /  ₹35,000  /  ₹ 2.5 लाख
     def rupees(m: re.Match) -> str:
@@ -235,8 +258,7 @@ def numbers_to_words(text: str) -> str:
         if "." in amount:
             w, f = amount.split(".", 1)
             return _decimal_words(w, f)
-        n = _clean_int(amount)
-        return int_to_words(n) if n is not None else None
+        return spoken_number(amount)
 
     s = re.sub(rf"₹\s*({_NUM}(?:\.\d+)?)(?:\s*({_UNIT_WORD}))?(?:\s*रुपये)?", rupees, s)
     s = re.sub(
