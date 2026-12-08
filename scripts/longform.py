@@ -168,6 +168,7 @@ LINE_STUDIOS = {
     "explainer": (
         "ChalkboardStudio", "BlueprintStudio", "DataMapStudio", "AuroraStudio", "OrbitStudio",
         "NotebookStudio", "TimelineRailStudio", "MindMapStudio", "StarfieldStudio",
+        "OscilloscopeStudio", "IsometricBlocksStudio", "NewsreelGrainStudio",
     ),
     "quiz": (
         "ChalkboardStudio", "BlueprintStudio", "DataMapStudio",
