@@ -30,7 +30,14 @@ export type ThemeName =
   | 'ArcadeGridStudio'
   | 'ConfettiStudio'
   | 'SpotlightStageStudio'
-  | 'BuzzerRingsStudio';
+  | 'BuzzerRingsStudio'
+  | 'SwissGridStudio'
+  | 'NeonTubesStudio'
+  | 'TelestratorStudio'
+  | 'FieldRowsStudio'
+  | 'OscilloscopeStudio'
+  | 'IsometricBlocksStudio'
+  | 'NewsreelGrainStudio';
 
 export type AudioMood = 'serious' | 'crime' | 'breaking' | 'upbeat' | 'neutral';
 

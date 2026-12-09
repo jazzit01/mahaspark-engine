@@ -109,3 +109,47 @@ def test_copy_rules_reject_weak_titles_and_hooks():
     with pytest.raises(ValueError):
         ee.copy_problems("पुणे मेट्रो: स्वारगाव ते कात्रज मार्गाला मंजुरी", "एक मोठी बातमी आहे.")
     assert ee.find_forbidden("हे धक्कादायक आहे")
+
+
+SEVEN = ["SwissGridStudio", "NeonTubesStudio", "TelestratorStudio", "FieldRowsStudio",
+         "OscilloscopeStudio", "IsometricBlocksStudio", "NewsreelGrainStudio"]
+
+
+def test_seven_original_studios_are_registered_and_in_the_right_pools():
+    import editorial_engine as ee
+    import editorial_prompts as ep
+    import longform
+    from config import ROOT
+
+    registry = (ROOT / "remotion/src/studios/index.ts").read_text(encoding="utf-8")
+    types = (ROOT / "remotion/src/types.ts").read_text(encoding="utf-8")
+    theme = (ROOT / "remotion/src/theme.ts").read_text(encoding="utf-8")
+    for n in SEVEN:
+        assert (ROOT / f"remotion/src/studios/{n}.tsx").exists()
+        assert n in registry and f"'{n}'" in types and f"{n}: {{" in theme
+    for n in SEVEN[:3]:
+        assert n in ee.CALM_THEMES and n in ep.THEMES
+    assert ee.STORY_TYPE_THEMES["agri"] == "FieldRowsStudio"
+    explainer = {longform.pick_studio(f"t{i}", "explainer") for i in range(600)}
+    quiz = {longform.pick_studio(f"t{i}", "quiz") for i in range(600)}
+    assert set(SEVEN[4:]) <= explainer and not set(SEVEN[4:]) & quiz
+
+
+def test_agriculture_stories_get_the_field_look():
+    import editorial_engine as ee
+
+    assert ee.story_type("शेती", "कापूस आणि सोयाबीन उत्पादकांना हमीभाव", "neutral") == "agri"
+    assert ee.story_type("राजकारण", "विधानसभा निवडणूक आणि मंत्री", "neutral") == "politics"
+    assert ee.pick_theme(None, "neutral", "seed", "agri") == "FieldRowsStudio"
+
+
+def test_thumbnail_line_is_a_complete_headline_not_a_cut_fragment():
+    import thumbnails
+
+    whole = "फ्लॅटधारकांना मिळणार स्वतंत्र प्रॉपर्टी कार्ड"
+    assert thumbnails.short_text(whole) == whole  # was cut to "फ्लॅटधारकांना मिळणार स्वतंत्र"
+    cut = thumbnails.short_text("पुणे मेट्रो, स्वारगाव ते कात्रज मार्गाला अखेर राज्य सरकारची अंतिम मंजुरी मिळाली")
+    assert cut == "पुणे मेट्रो" or len(cut.split()) <= thumbnails.MAX_WORDS
+    props = thumbnails.variant_props("bold", whole, "", "", None, 0, "संदर्भ ओळ")
+    assert props["sub"] == "संदर्भ ओळ" and props["hue"] == 0
+    assert set(thumbnails.HUE_STEPS) == {0}

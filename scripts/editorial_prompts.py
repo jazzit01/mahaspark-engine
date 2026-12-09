@@ -16,6 +16,9 @@ THEMES = {
     "TickerStreamStudio": "fast news-desk look for developing political and civic stories with several moving parts",
     "PaperCutStudio": "layered, warm look for human-interest, culture, festivals and explanatory stories",
     "CityGridStudio": "city and infrastructure look for roads, transport, civic works and urban news",
+    "SwissGridStudio": "clean grid-based news-package look for policy, administration and explanatory stories",
+    "NeonTubesStudio": "modern, calm look for technology, youth, city life and features",
+    "TelestratorStudio": "analysis look for sports, contests, results and match-style stories",
     "PrismBeamsStudio": "bright, hopeful look for achievements, announcements and positive developments",
 }
 

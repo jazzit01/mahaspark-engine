@@ -22,6 +22,8 @@ import {ArcadeGridStudio, ConfettiStudio, SpotlightStageStudio, BuzzerRingsStudi
 import {ControlRoomStudio} from './ControlRoomStudio';
 import {PrintEditionStudio} from './PrintEditionStudio';
 import {GlobeArcsStudio} from './GlobeArcsStudio';
+import {SwissGridStudio, NeonTubesStudio, TelestratorStudio, OscilloscopeStudio, IsometricBlocksStudio, NewsreelGrainStudio} from './NewStudios';
+import {FieldRowsStudio} from './FieldRowsStudio';
 import {DawnBroadcastStudio} from './DawnBroadcastStudio';
 
 /** story.json's visual_theme selects which studio motion background is rendered. */
@@ -58,6 +60,13 @@ export const STUDIOS: Record<ThemeName, React.FC> = {
   ConfettiStudio,
   SpotlightStageStudio,
   BuzzerRingsStudio,
+  SwissGridStudio,
+  NeonTubesStudio,
+  TelestratorStudio,
+  FieldRowsStudio,
+  OscilloscopeStudio,
+  IsometricBlocksStudio,
+  NewsreelGrainStudio,
 };
 
 export const getStudio = (theme: string): React.FC =>

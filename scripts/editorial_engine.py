@@ -226,7 +226,8 @@ def find_forbidden(text: str) -> str | None:
 AVOID_THEME: str | None = None  # studio of the previous reel; set by the pipeline so two reels in a row differ
 
 CALM_THEMES = ["PrimeGridStudio", "DataTelemetryStudio", "GlassNewsroomDepth", "ControlRoomStudio", "DawnBroadcastStudio",
-    "TickerStreamStudio", "PaperCutStudio", "CityGridStudio", "PrismBeamsStudio"]  # the white studio was retired on request
+    "TickerStreamStudio", "PaperCutStudio", "CityGridStudio", "PrismBeamsStudio",
+    "SwissGridStudio", "NeonTubesStudio", "TelestratorStudio"]  # the white studio was retired on request
 
 
 # Story-type looks: one dedicated studio per kind of story (original SVG studios in remotion/src/studios).
@@ -239,6 +240,7 @@ STORY_TYPE_THEMES = {
     "health": "PulseCareStudio",
     "government": "PrintEditionStudio",
     "world": "GlobeArcsStudio",
+    "agri": "FieldRowsStudio",
 }
 # Marathi/English words that point to a story type. The model's category label counts three times as much as the text.
 STORY_TYPE_KEYWORDS = {
@@ -250,6 +252,7 @@ STORY_TYPE_KEYWORDS = {
     "politics": ("राजकारण", "निवडणूक", "मतदान", "मंत्री", "आमदार", "खासदार", "भाजप", "काँग्रेस", "राष्ट्रवादी", "शिवसेना", "विधानसभा", "लोकसभा", "मुख्यमंत्री", "पक्ष"),
     "government": ("शासन निर्णय", "जीआर", "मंत्रिमंडळ", "अध्यादेश", "अधिसूचना", "परिपत्रक", "विधेयक", "अनुदान", "योजना मंजूर"),
     "world": ("अमेरिका", "चीन", "पाकिस्तान", "रशिया", "युक्रेन", "इस्रायल", "जागतिक", "संयुक्त राष्ट्र", "ट्रम्प", "युद्ध", "आंतरराष्ट्रीय"),
+    "agri": ("शेती", "शेतकरी", "पीक", "कापूस", "ऊस", "कांदा", "सोयाबीन", "खरीप", "रब्बी", "हमीभाव", "कृषी", "बियाणे", "खते", "सिंचन"),
 }
 
 
