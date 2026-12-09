@@ -8,6 +8,8 @@ export type ThumbStyle = 'bold' | 'question' | 'figure' | 'alert' | 'spotlight' 
 export type ThumbProps = {
   /** The punchy line: at most about 5 words (a question or the hook), never the whole headline. */
   text: string;
+  /** One small supporting line (the story's context) shown under the headline when there is no photo. */
+  sub?: string | null;
   /** Red strip at the bottom-left (आजची क्विझ, समजून घ्या, ब्रेकिंग, आजच्या १० मोठ्या बातम्या). */
   tag?: string;
   /** The key figure, for example ₹१,२०० कोटी: the focal element of the 'figure' style. */
@@ -23,18 +25,25 @@ export const THUMB_H = 720;
 
 const textSize = (t: string, width: 'wide' | 'narrow'): number => {
   const n = t.length;
-  const base = n <= 12 ? 190 : n <= 20 ? 158 : n <= 28 ? 132 : 112;
+  const base = n <= 12 ? 190 : n <= 20 ? 158 : n <= 28 ? 132 : n <= 40 ? 116 : n <= 60 ? 98 : 84;
   return width === 'wide' ? base : Math.round(base * 0.88);
 };
 
 /** The last one or two words in gold: one clear focus word, the rest white. */
 const Words: React.FC<{text: string; size: number}> = ({text, size}) => {
   const words = text.split(' ').filter(Boolean);
-  const gold = words.length > 3 ? 2 : 1;
+  const digit = words.findIndex((w) => /[0-9०-९]/.test(w));
+  let key = digit;
+  if (key < 0) {
+    key = 0;
+    words.forEach((w, i) => {
+      if (w.length > words[key].length) key = i;
+    });
+  }
   return (
     <div style={{fontWeight: 800, fontSize: size, lineHeight: 1.12, color: COLORS.white, textShadow: '0 6px 30px rgba(0,0,0,0.65)', textWrap: 'balance', WebkitTextStroke: '7px rgba(4,10,24,0.85)', paintOrder: 'stroke fill'} as React.CSSProperties}>
       {words.map((w, i) => (
-        <span key={i} style={{color: i >= words.length - gold ? COLORS.gold : COLORS.white}}>
+        <span key={i} style={{color: i === key && words.length > 1 ? COLORS.gold : COLORS.white}}>
           {w}{' '}
         </span>
       ))}
@@ -64,12 +73,6 @@ const RightVisual: React.FC<{photo?: {src: string} | null; figure?: string}> = (
   <>
     <div style={{position: 'absolute', right: 0, top: 0, width: 560, height: THUMB_H, clipPath: 'polygon(110px 0, 100% 0, 100% 100%, 0 100%)', background: '#0c1b40', overflow: 'hidden'}}>
       {photo ? <Img src={staticFile(photo.src)} style={{width: '100%', height: '100%', objectFit: 'cover'}} /> : null}
-      {!photo ? (
-        <>
-          <div style={{position: 'absolute', left: 120, top: 110, width: 440, height: 440, borderRadius: '50%', border: `14px solid ${COLORS.gold}`, opacity: 0.5}} />
-          <div style={{position: 'absolute', left: 190, top: 180, width: 300, height: 300, borderRadius: '50%', border: `10px solid ${COLORS.red}`, opacity: 0.7}} />
-        </>
-      ) : null}
       {!photo && figure ? (
         <div style={{position: 'absolute', inset: 0, paddingLeft: 90, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', color: COLORS.gold, fontWeight: 800, lineHeight: 1.08, fontSize: figure.length <= 6 ? 170 : figure.length <= 10 ? 118 : 88, textShadow: '0 6px 30px rgba(0,0,0,0.6)'}}>{figure}</div>
       ) : null}
@@ -81,17 +84,34 @@ const RightVisual: React.FC<{photo?: {src: string} | null; figure?: string}> = (
   </>
 );
 
-const Bold: React.FC<ThumbProps> = ({text, tag, figure, photo, hue = 0}) => (
-  <AbsoluteFill style={{fontFamily}}>
-    <Backdrop hue={hue} />
-    <RightVisual photo={photo} figure={figure} />
-    <Logo />
-    <div style={{position: 'absolute', left: 52, top: 150, width: 740, bottom: 150, display: 'flex', alignItems: 'center'}}>
-      <Words text={text} size={textSize(text, 'narrow')} />
-    </div>
-    <Tag tag={tag} />
-  </AbsoluteFill>
-);
+const Bold: React.FC<ThumbProps> = ({text, sub, tag, figure, photo, hue = 0}) => {
+  if (!photo && !figure) {
+    // no photo and no figure: the headline owns the whole frame (an empty decoration panel looked unfinished)
+    return (
+      <AbsoluteFill style={{fontFamily}}>
+        <Backdrop hue={hue} glowX="50%" />
+        <Logo />
+        <div style={{position: 'absolute', left: 64, right: 64, top: 160, bottom: 150, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 26}}>
+          <div style={{width: 150, height: 10, background: COLORS.gold}} />
+          <Words text={text} size={Math.min(textSize(text, 'wide'), 150)} />
+          {sub ? <div style={{color: 'rgba(255,255,255,0.86)', fontWeight: 600, fontSize: 46, lineHeight: 1.3, textShadow: '0 3px 16px rgba(0,0,0,0.7)'}}>{sub}</div> : null}
+        </div>
+        <Tag tag={tag} />
+      </AbsoluteFill>
+    );
+  }
+  return (
+    <AbsoluteFill style={{fontFamily}}>
+      <Backdrop hue={hue} />
+      <RightVisual photo={photo} figure={figure} />
+      <Logo />
+      <div style={{position: 'absolute', left: 52, top: 150, width: 740, bottom: 150, display: 'flex', alignItems: 'center'}}>
+        <Words text={text} size={textSize(text, 'narrow')} />
+      </div>
+      <Tag tag={tag} />
+    </AbsoluteFill>
+  );
+};
 
 /** A giant gold question mark: the cheapest, strongest curiosity signal. */
 const Question: React.FC<ThumbProps> = ({text, tag, hue = 0}) => (
@@ -185,13 +205,15 @@ const Paper: React.FC<ThumbProps> = ({text, tag, photo}) => {
 };
 
 /** Photo on the left half, the line on a dark right half behind a gold diagonal. With no photo the figure (or rings) fills the left. */
-const Split: React.FC<ThumbProps> = ({text, tag, figure, photo, hue = 0}) => (
+const Split: React.FC<ThumbProps> = (props) => {
+  const {text, tag, figure, photo, hue = 0} = props;
+  if (!photo && !figure) return <Bold {...props} />;
+  return (
   <AbsoluteFill style={{fontFamily, background: '#07122b'}}>
     <Backdrop hue={hue} glowX="75%" />
     <div style={{position: 'absolute', left: 0, top: 0, width: 640, height: THUMB_H, clipPath: 'polygon(0 0, 100% 0, 78% 100%, 0 100%)', overflow: 'hidden', background: '#0c1b40'}}>
       {photo ? <Img src={staticFile(photo.src)} style={{width: '100%', height: '100%', objectFit: 'cover'}} /> : null}
       {!photo && figure ? <div style={{position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: COLORS.gold, fontWeight: 800, fontSize: figure.length <= 6 ? 170 : figure.length <= 10 ? 118 : 88, textShadow: '0 6px 30px rgba(0,0,0,0.6)'}}>{figure}</div> : null}
-      {!photo && !figure ? <div style={{position: 'absolute', left: 120, top: 150, width: 380, height: 380, borderRadius: '50%', border: `14px solid ${COLORS.gold}`, opacity: 0.5}} /> : null}
     </div>
     <svg style={{position: 'absolute', left: 0, top: 0}} width={640} height={THUMB_H}>
       <line x1={640} y1={0} x2={500} y2={THUMB_H} stroke={COLORS.gold} strokeWidth={9} />
@@ -202,7 +224,8 @@ const Split: React.FC<ThumbProps> = ({text, tag, figure, photo, hue = 0}) => (
     </div>
     <Tag tag={tag} />
   </AbsoluteFill>
-);
+  );
+};
 
 /** The key figure inside a big gold badge on the left, the line beside it. Falls back to Bold with no figure. */
 const Countdown: React.FC<ThumbProps> = (props) => {

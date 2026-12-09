@@ -22,19 +22,28 @@ STYLES = {  # first style is the one uploaded
     "bulletin": ["spotlight", "plate", "bold", "split", "duotone", "alert", "paper"],
     "reel": ["bold", "figure", "countdown", "alert", "split", "paper"],
 }
-HUE_STEPS = [0, 35, -40]
-MAX_WORDS, MAX_CHARS = 5, 34
+HUE_STEPS = [0, 0, 0]  # one steady brand blue: random colour shifts per thumbnail looked unprofessional
+MAX_WORDS, MAX_CHARS = 8, 60  # a complete line: a headline is never cut in the middle of its meaning
 
 
 def short_text(text: str, max_words: int = MAX_WORDS, max_chars: int = MAX_CHARS) -> str:
-    """The punchy line from a longer headline: the first words up to the limits, never a dangling comma or full stop."""
-    words = re.sub(r"\s+", " ", str(text or "")).strip().split(" ")
+    """The thumbnail line. A headline that fits (8 words, 60 characters) is used WHOLE, because a cut like
+    "फ्लॅटधारकांना मिळणार स्वतंत्र" says nothing. A longer text is cut at its last comma/colon/dash within the limits
+    (a complete clause), else at the word limit. Never a dangling comma or full stop."""
+    clean = re.sub(r"\s+", " ", str(text or "")).strip()
+    words = clean.split(" ")
+    if len(words) <= max_words and len(clean) <= max_chars:
+        return clean.strip(" ,.;:-–—") or clean
+    window = " ".join(words[:max_words])[:max_chars]
+    cut = max((window.rfind(ch) for ch in (",", ":", "–", "—", "|")), default=-1)
+    if cut > 0 and len(window[:cut].split()) >= 3:
+        return window[:cut].strip(" ,.;:-–—")
     out: list[str] = []
     for word in words:
         if len(out) >= max_words or len(" ".join(out + [word])) > max_chars:
             break
         out.append(word)
-    return " ".join(out).strip(" ,.;:-–—") or str(text or "")[:max_chars]
+    return " ".join(out).strip(" ,.;:-–—") or clean[:max_chars]
 
 
 PHOTO_STYLES = ("spotlight", "plate", "duotone", "split", "bold", "alert", "paper")  # the styles that show a photo
@@ -60,8 +69,9 @@ def styles_for(kind: str, has_photo: bool, day: int | None = None) -> list[str]:
     return first + rest
 
 
-def variant_props(style: str, text: str, tag: str = "", figure: str = "", photo: str | None = None, hue: int = 0) -> dict:
+def variant_props(style: str, text: str, tag: str = "", figure: str = "", photo: str | None = None, hue: int = 0, sub: str = "") -> dict:
     return {
+        "sub": re.sub(r"\s+", " ", str(sub or "")).strip()[:90] or None,
         "text": short_text(text),
         "tag": tag or None,
         "figure": figure or None,
@@ -72,12 +82,12 @@ def variant_props(style: str, text: str, tag: str = "", figure: str = "", photo:
 
 
 def render_variants(kind: str, text: str, tag: str = "", figure: str = "", photo: str | None = None, base_hue: int = 0,
-                    name: str | None = None, count: int = 3) -> list[Path]:
+                    name: str | None = None, count: int = 3, sub: str = "") -> list[Path]:
     """Render up to ``count`` variants; returns the paths that were made (first = the one to upload). Never raises."""
     THUMB_DIR.mkdir(parents=True, exist_ok=True)
     made: list[Path] = []
     for style, step in list(zip(styles_for(kind, bool(photo)), HUE_STEPS))[:count]:
-        props = variant_props(style, text, tag, figure, photo, base_hue + step)
+        props = variant_props(style, text, tag, figure, photo, step, sub)
         props_file = PUBLIC_DIR / f"thumb_{style}.json"
         out = THUMB_DIR / f"{name or kind}-{style}.jpg"
         try:

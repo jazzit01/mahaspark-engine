@@ -350,7 +350,7 @@ def thumbnail_props(props: dict) -> dict:
     items = props["items"]
     top = items[0]
     photo = top.get("photo") if (top.get("photo") or {}).get("is_figure") else None
-    return {"headline": top["headline"], "count": len(items), "photo": photo}
+    return {"headline": top["headline"], "count": len(items), "photo": photo, "sub": top.get("context", "")}
 
 
 def render_thumbnail(props: dict) -> Path | None:
@@ -361,7 +361,7 @@ def render_thumbnail(props: dict) -> Path | None:
         pick = thumbnail_props(props)
         photo = (pick.get("photo") or {}).get("src") if pick.get("photo") else None
         made = thumbnails.render_variants(
-            "bulletin", pick["headline"], f"आजच्या {pick['count']} मोठ्या बातम्या", "", photo, props.get("bg_hue", 0), name="bulletin"
+            "bulletin", pick["headline"], f"आजच्या {pick['count']} मोठ्या बातम्या", "", photo, props.get("bg_hue", 0), name="bulletin", sub=pick.get("sub", "")
         )
         return made[0] if made else None
     except Exception as exc:  # noqa: BLE001

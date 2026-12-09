@@ -141,3 +141,15 @@ def test_agriculture_stories_get_the_field_look():
     assert ee.story_type("शेती", "कापूस आणि सोयाबीन उत्पादकांना हमीभाव", "neutral") == "agri"
     assert ee.story_type("राजकारण", "विधानसभा निवडणूक आणि मंत्री", "neutral") == "politics"
     assert ee.pick_theme(None, "neutral", "seed", "agri") == "FieldRowsStudio"
+
+
+def test_thumbnail_line_is_a_complete_headline_not_a_cut_fragment():
+    import thumbnails
+
+    whole = "फ्लॅटधारकांना मिळणार स्वतंत्र प्रॉपर्टी कार्ड"
+    assert thumbnails.short_text(whole) == whole  # was cut to "फ्लॅटधारकांना मिळणार स्वतंत्र"
+    cut = thumbnails.short_text("पुणे मेट्रो, स्वारगाव ते कात्रज मार्गाला अखेर राज्य सरकारची अंतिम मंजुरी मिळाली")
+    assert cut == "पुणे मेट्रो" or len(cut.split()) <= thumbnails.MAX_WORDS
+    props = thumbnails.variant_props("bold", whole, "", "", None, 0, "संदर्भ ओळ")
+    assert props["sub"] == "संदर्भ ओळ" and props["hue"] == 0
+    assert set(thumbnails.HUE_STEPS) == {0}
