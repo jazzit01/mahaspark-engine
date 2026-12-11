@@ -12,3 +12,4 @@ numpy>=1.26
 
 # Tests
 pytest>=8.0
+pillow>=10.0
