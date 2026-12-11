@@ -35,8 +35,29 @@ def test_props_and_blocks_when_on(on):
     bio = promo.description_block("instagram")
     assert "बायोमध्ये" in bio and "https://" not in bio  # Instagram captions cannot hold a clickable link
     assert "उत्पन्नाची कोणतीही हमी नाही" in promo.description_block("youtube")  # no income promise, said plainly
-    assert p["audiences"] and (ROOT / "remotion/public" / p["cover"]).exists()
+    assert "audiences" not in p  # no category list on screen or in descriptions (owner)
+    assert "कॅटेगरी" not in p["tagline"] and "कॅटेगरी" not in promo.description_block("youtube")
     assert (ROOT / "remotion/public" / p["cover"]).exists()
+
+
+def test_launch_offer_in_marathi_digits(on, monkeypatch):
+    monkeypatch.delenv("PROMO_OFFER", raising=False)
+    monkeypatch.delenv("PROMO_OFFER_UNTIL", raising=False)
+    o = promo.promo_props("x")["offer"]
+    assert o == {"price": "₹४९", "mrp": "₹४९०", "off": "९०% सूट", "note": "मर्यादित काळासाठी"}
+    block = promo.description_block("youtube")
+    assert "फक्त ₹४९" in block and "₹४९०" in block and "९०% सूट" in block and "मर्यादित काळासाठी" in block
+    assert "फक्त ₹४९" in promo.description_block("instagram")
+
+
+def test_offer_can_be_hidden_or_expire(on, monkeypatch):
+    monkeypatch.setenv("PROMO_OFFER", "0")
+    assert "offer" not in promo.promo_props("x") and "फक्त" not in promo.description_block("youtube")
+    monkeypatch.delenv("PROMO_OFFER")
+    monkeypatch.setenv("PROMO_OFFER_UNTIL", "2020-01-01")
+    assert "offer" not in promo.promo_props("x")  # the limited period is over: no claim any more
+    monkeypatch.setenv("PROMO_OFFER_UNTIL", "2099-01-01")
+    assert promo.promo_props("x")["offer"]["price"] == "₹४९"
 
 
 def test_hooks_make_no_income_promise_and_fit_the_ribbon():

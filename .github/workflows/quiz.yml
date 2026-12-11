@@ -163,6 +163,10 @@ jobs:
           YOUTUBE_PRIVACY: ${{ vars.YOUTUBE_PRIVACY }}
           PRODUCT_URL: ${{ vars.PRODUCT_URL }}
           PROMO_ENABLED: ${{ vars.PROMO_ENABLED }}
+          PROMO_OFFER: ${{ vars.PROMO_OFFER }}
+          PROMO_OFFER_UNTIL: ${{ vars.PROMO_OFFER_UNTIL }}
+          PRODUCT_PRICE: ${{ vars.PRODUCT_PRICE }}
+          PRODUCT_MRP: ${{ vars.PRODUCT_MRP }}
         run: python scripts/quiz.py draft --topic "$TOPIC" --url "$URL_INPUT"
 
       - name: Save the draft to the repository (you edit it there)
@@ -204,6 +208,10 @@ jobs:
           YOUTUBE_PRIVACY: ${{ vars.YOUTUBE_PRIVACY }}
           PRODUCT_URL: ${{ vars.PRODUCT_URL }}
           PROMO_ENABLED: ${{ vars.PROMO_ENABLED }}
+          PROMO_OFFER: ${{ vars.PROMO_OFFER }}
+          PROMO_OFFER_UNTIL: ${{ vars.PROMO_OFFER_UNTIL }}
+          PRODUCT_PRICE: ${{ vars.PRODUCT_PRICE }}
+          PRODUCT_MRP: ${{ vars.PRODUCT_MRP }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python scripts/quiz.py upload "$FILE_INPUT"
 
@@ -241,6 +249,10 @@ jobs:
           YOUTUBE_PRIVACY: ${{ vars.YOUTUBE_PRIVACY }}
           PRODUCT_URL: ${{ vars.PRODUCT_URL }}
           PROMO_ENABLED: ${{ vars.PROMO_ENABLED }}
+          PROMO_OFFER: ${{ vars.PROMO_OFFER }}
+          PROMO_OFFER_UNTIL: ${{ vars.PROMO_OFFER_UNTIL }}
+          PRODUCT_PRICE: ${{ vars.PRODUCT_PRICE }}
+          PRODUCT_MRP: ${{ vars.PRODUCT_MRP }}
         run: python scripts/quiz.py produce "$FILE_INPUT"
 
       - name: Sound in separate parts (diagnostic only, nothing is uploaded or sent)

@@ -10,31 +10,35 @@ the Marathi book "शतमार्ग" (100+ practical business ideas). One pl
 
 from __future__ import annotations
 
+import datetime
 import zlib
 
 from config import get_env_value
 
 PRODUCT_NAME = "शतमार्ग"
-PRODUCT_TAGLINE = "१००+ कमाईचे मार्ग, १० कॅटेगरीत"
+PRODUCT_TAGLINE = "१००+ कमाईचे मार्ग, एका पुस्तकात"
 PRODUCT_COVER = "promo/shatmarg-cover.jpg"  # under remotion/public
 CTA_LINE = "पुस्तकाची लिंक डिस्क्रिप्शनमध्ये"
 CTA_LINE_BIO = "पुस्तकाची लिंक बायोमध्ये"
-# Who the book is for (owner's own list, shown as pills on the end card and in the description). Send the exact ten
-# category names to replace this list.
-AUDIENCES = ("महिला", "गावकरी", "शहरी", "ज्येष्ठ", "टीनएजर", "कमी शिक्षित", "शिक्षित")
+# Launch offer (owner, Dec 2026): price after 90 % off the MRP, "for a limited period". Defaults can be overridden by the
+# repository variables PRODUCT_PRICE / PRODUCT_MRP. PROMO_OFFER=0 hides the offer; PROMO_OFFER_UNTIL=YYYY-MM-DD makes the
+# "limited period" claim expire by itself (after that date only the plain promotion remains).
+DEFAULT_PRICE = 49
+DEFAULT_MRP = 490
+OFFER_NOTE = "मर्यादित काळासाठी"
 DISCLAIMER = "ℹ️ हे कमाईच्या कल्पनांचं मार्गदर्शन आहे; उत्पन्नाची कोणतीही हमी नाही."
 
 # Short, spoken-style hooks (everyday 2026 Marathi, not formal); a video shows two different ones (first 3 s, then ~60 %).
 # No income figures or guarantees: the book is about ways to earn (self-employment, gig work, skills), not about results.
 HOOKS = (
-    "पैसे कमवायचे नवे मार्ग शोधताय? हे बघा",
-    "नोकरी असो वा नसो, कमाईचे १०० मार्ग इथे आहेत",
-    "गावात असा किंवा शहरात, तुमच्यासाठी काहीतरी आहे",
-    "शिक्षण कमी असलं तरी मार्ग आहेत, फक्त सुरुवात करा",
-    "गृहिणी, विद्यार्थी, ज्येष्ठ, सगळ्यांसाठी आयडिया",
-    "घरबसल्या काही करायचंय? मग हे पुस्तक बघा",
-    "साइड इन्कम हवंय? १०० आयडिया एका पुस्तकात",
-    "आज वाचा, आजच ठरवा काय सुरू करायचं",
+    "पगार पुरत नाही? मग काहीतरी वेगळं करून बघा",
+    "घरबसल्या कमाई करायची आहे? आयडिया इथे आहेत",
+    "कमी पैशात सुरू होतील असे १०० मार्ग",
+    "नोकरी असली तरी साइड इन्कम हवंच, हो ना?",
+    "आज ठरवा, उद्यापासून स्वतःचं काहीतरी सुरू करा",
+    "बॉस नको? मग स्वतःचं काहीतरी सुरू करा",
+    "वेळ आहे, पण पैसे नाहीत? हे पुस्तक बघा",
+    "एक पुस्तक, १०० आयडिया, तुमची नवी सुरुवात",
 )
 BANNED_CLAIMS = ("लाख", "हजार", "कोटी", "हमखास", "गॅरंटी", "खात्री", "श्रीमंत", "करोडपती", "महिन्याला", "रोज ")
 PLATFORMS = ("youtube", "telegram", "facebook", "instagram")
@@ -48,6 +52,46 @@ def product_url(source: str = "") -> str:
         sep = "&" if "?" in url else "?"
         url = f"{url}{sep}utm_source={source}&utm_medium=video&utm_campaign=shatmarg"
     return url
+
+
+def _digits(value: int | str) -> str:
+    """Latin digits to Devanagari digits (on-screen numbers are Devanagari)."""
+    return str(value).translate(str.maketrans("0123456789", "०१२३४५६७८९"))
+
+
+def _int_env(name: str, default: int) -> int:
+    try:
+        value = int((get_env_value(name, "") or "").strip())
+    except ValueError:
+        return default
+    return value if value > 0 else default
+
+
+def offer_active(today: datetime.date | None = None) -> bool:
+    if (get_env_value("PROMO_OFFER", "1") or "1").strip().lower() in ("0", "false", "no", "off"):
+        return False
+    until = (get_env_value("PROMO_OFFER_UNTIL", "") or "").strip()
+    if until:
+        try:
+            if (today or datetime.date.today()) > datetime.date.fromisoformat(until):
+                return False
+        except ValueError:
+            pass
+    return _int_env("PRODUCT_PRICE", DEFAULT_PRICE) < _int_env("PRODUCT_MRP", DEFAULT_MRP)
+
+
+def offer() -> dict | None:
+    """The launch price as on-screen text (Devanagari digits), or None when the offer is off or over."""
+    if not offer_active():
+        return None
+    price, mrp = _int_env("PRODUCT_PRICE", DEFAULT_PRICE), _int_env("PRODUCT_MRP", DEFAULT_MRP)
+    percent = round((mrp - price) * 100 / mrp)
+    return {"price": f"₹{_digits(price)}", "mrp": f"₹{_digits(mrp)}", "off": f"{_digits(percent)}% सूट", "note": OFFER_NOTE}
+
+
+def offer_line() -> str:
+    o = offer()
+    return f"💥 फक्त {o['price']} (मूळ किंमत {o['mrp']}) · {o['off']} · {o['note']}" if o else ""
 
 
 def enabled() -> bool:
@@ -67,7 +111,11 @@ def promo_props(seed: str) -> dict | None:
     if not enabled():
         return None
     first, second = pick_hooks(seed)
-    return {"name": PRODUCT_NAME, "tagline": PRODUCT_TAGLINE, "hooks": [first, second], "cta": CTA_LINE, "cover": PRODUCT_COVER, "audiences": list(AUDIENCES)}
+    props = {"name": PRODUCT_NAME, "tagline": PRODUCT_TAGLINE, "hooks": [first, second], "cta": CTA_LINE, "cover": PRODUCT_COVER}
+    deal = offer()
+    if deal:
+        props["offer"] = deal
+    return props
 
 
 def attach(props: dict, seed: str) -> dict:
@@ -85,7 +133,9 @@ def description_block(where: str = "youtube") -> str:
     a clickable link, so they point to the bio."""
     if not enabled():
         return ""
-    head = f"📘 {PRODUCT_NAME}: कमाईचे १००+ मार्ग, १० कॅटेगरीत ({', '.join(AUDIENCES)}), सगळ्यांसाठी.\nस्वयंरोजगार, गिग वर्क आणि स्किल्स, सगळं एका मराठी पुस्तकात."
+    head = f"📘 {PRODUCT_NAME}: कमाईचे १००+ मार्ग, एका मराठी पुस्तकात.\nस्वयंरोजगार, गिग वर्क आणि स्किल्स, सगळं सोप्या भाषेत."
+    if offer_line():
+        head += "\n" + offer_line()
     if where in ("instagram", "bio"):
         return f"{head}\n👉 {CTA_LINE_BIO}\n{DISCLAIMER}"
     return f"{head}\n👉 पुस्तक मिळवा: {product_url(where if where in PLATFORMS else 'youtube')}\n{DISCLAIMER}"

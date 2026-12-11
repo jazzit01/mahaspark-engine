@@ -100,6 +100,10 @@ jobs:
           YOUTUBE_PRIVACY: ${{ vars.YOUTUBE_PRIVACY }}
           PRODUCT_URL: ${{ vars.PRODUCT_URL }}
           PROMO_ENABLED: ${{ vars.PROMO_ENABLED }}
+          PROMO_OFFER: ${{ vars.PROMO_OFFER }}
+          PROMO_OFFER_UNTIL: ${{ vars.PROMO_OFFER_UNTIL }}
+          PRODUCT_PRICE: ${{ vars.PRODUCT_PRICE }}
+          PRODUCT_MRP: ${{ vars.PRODUCT_MRP }}
           YOUTUBE_UPLOAD_REELS: ${{ vars.YOUTUBE_UPLOAD_REELS }}
           YOUTUBE_SYNTHETIC_FLAG: ${{ vars.YOUTUBE_SYNTHETIC_FLAG }}
           # Stock footage per scene (free key from pexels.com/api). Unset = studio backgrounds only.
