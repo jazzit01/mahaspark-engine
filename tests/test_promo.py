@@ -29,9 +29,13 @@ def test_props_and_blocks_when_on(on):
     p = promo.promo_props("पुणे मेट्रो")
     assert p["name"] == "शतमार्ग" and len(p["hooks"]) == 2 and p["hooks"][0] != p["hooks"][1]
     assert promo.promo_props("पुणे मेट्रो") == p  # deterministic per video
-    assert "https://example.com/shatmarg" in promo.description_block()
-    bio = promo.description_block("bio")
+    assert "https://example.com/shatmarg?utm_source=youtube" in promo.description_block("youtube")
+    assert "utm_source=telegram" in promo.description_block("telegram")
+    assert promo.product_url("facebook").count("?") == 1 and promo.product_url() == "https://example.com/shatmarg"
+    bio = promo.description_block("instagram")
     assert "बायोमध्ये" in bio and "https://" not in bio  # Instagram captions cannot hold a clickable link
+    assert "उत्पन्नाची कोणतीही हमी नाही" in promo.description_block("youtube")  # no income promise, said plainly
+    assert p["audiences"] and (ROOT / "remotion/public" / p["cover"]).exists()
     assert (ROOT / "remotion/public" / p["cover"]).exists()
 
 
@@ -39,6 +43,7 @@ def test_hooks_make_no_income_promise_and_fit_the_ribbon():
     for hook in promo.HOOKS:
         assert not any(w in hook for w in promo.BANNED_CLAIMS), hook
         assert len(hook) <= 60, hook
+        assert not any(c.isascii() and c.isalpha() for c in hook), hook  # no Latin letters in on-screen hooks
     assert len(set(promo.HOOKS)) == len(promo.HOOKS)
 
 
@@ -51,8 +56,9 @@ def test_the_link_is_in_every_description(on):
     story = {"social_caption": "बातमी.", "five_w_one_h": {"what": "x"}, "hashtags": "#MahaSpark"}
     assert "https://example.com/shatmarg" in youtube_upload.build_reel_description(story)
     assert "https://example.com/shatmarg" in send_telegram.build_summary_message(story, "https://src")
-    assert "https://example.com/shatmarg" in build_caption(story, "description")
+    assert "https://example.com/shatmarg" in build_caption(story, "facebook")
     assert "https://example.com/shatmarg" not in build_caption(story)  # Instagram: link in bio
+    assert "utm_source=facebook" in build_caption(story, "facebook")
     items = [{"headline": "ह", "context": "स", "start": 0}]
     props = {"items": [{"start": 0, "headline": "ह"}], "outro_start": 10, "credits": []}
     assert "https://example.com/shatmarg" in bulletin.build_description(items, props, "सकाळच्या")

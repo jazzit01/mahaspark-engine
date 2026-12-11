@@ -26,7 +26,7 @@ def instagram_enabled() -> bool:
     return os.getenv("ENABLE_INSTAGRAM", "").strip().lower() == "true"
 
 
-def build_caption(story: dict, where: str = "bio") -> str:
+def build_caption(story: dict, where: str = "instagram") -> str:
     """Caption: the SEO caption, the follow call, then the hashtags (Instagram allows up to 30), cut to the limit."""
     five = story.get("five_w_one_h") or {}
     parts = [str(story.get("social_caption", "")).strip()]

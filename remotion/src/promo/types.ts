@@ -7,4 +7,6 @@ export type PromoProps = {
   cta: string;
   /** Path of the cover under public/. */
   cover: string;
+  /** Who the book is for, shown as pills on the end card. */
+  audiences?: string[];
 };

@@ -50,8 +50,8 @@ def build_reel_description(story: dict, short: bool = False) -> str:
     import promo
 
     lines = [str(story.get("social_caption", "")).strip(), ""]
-    if promo.description_block():
-        lines += [promo.description_block(), ""]  # the book: right under the caption, above "show more"
+    if promo.description_block("youtube"):
+        lines += [promo.description_block("youtube"), ""]  # the book: right under the caption, above "show more"
     if five.get("what"):
         lines += ["📰 मुख्य मुद्दा", f"• {five['what']}", ""]
     credits = story.get("media_credits") or []

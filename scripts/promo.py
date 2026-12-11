@@ -15,25 +15,39 @@ import zlib
 from config import get_env_value
 
 PRODUCT_NAME = "शतमार्ग"
-PRODUCT_TAGLINE = "१००+ मराठी व्यवसाय कल्पना"
+PRODUCT_TAGLINE = "१००+ कमाईचे मार्ग, १० कॅटेगरीत"
 PRODUCT_COVER = "promo/shatmarg-cover.jpg"  # under remotion/public
 CTA_LINE = "पुस्तकाची लिंक डिस्क्रिप्शनमध्ये"
 CTA_LINE_BIO = "पुस्तकाची लिंक बायोमध्ये"
+# Who the book is for (owner's own list, shown as pills on the end card and in the description). Send the exact ten
+# category names to replace this list.
+AUDIENCES = ("महिला", "गावकरी", "शहरी", "ज्येष्ठ", "टीनएजर", "कमी शिक्षित", "शिक्षित")
+DISCLAIMER = "ℹ️ हे कमाईच्या कल्पनांचं मार्गदर्शन आहे; उत्पन्नाची कोणतीही हमी नाही."
 
-# Short hooks, in the order they are rotated; a video shows two different ones (first 3 s, then about 60%).
+# Short, spoken-style hooks (everyday 2026 Marathi, not formal); a video shows two different ones (first 3 s, then ~60 %).
+# No income figures or guarantees: the book is about ways to earn (self-employment, gig work, skills), not about results.
 HOOKS = (
-    "स्वतःचा व्यवसाय सुरू करायचाय? हे पुस्तक वाचा",
-    "१०० हून अधिक मराठी व्यवसाय कल्पना एकाच पुस्तकात",
-    "कमी किंवा शून्य खर्चात सुरू होणाऱ्या कल्पना",
-    "नोकरीसोबत जोडधंदा हवा आहे? हे पुस्तक वाचा",
-    "विद्यार्थी, महिला, ग्रामीण आणि शहरी, सर्वांसाठी कल्पना",
-    "आज वाचा, उद्याच सुरू करा तुमची कल्पना",
+    "पैसे कमवायचे नवे मार्ग शोधताय? हे बघा",
+    "नोकरी असो वा नसो, कमाईचे १०० मार्ग इथे आहेत",
+    "गावात असा किंवा शहरात, तुमच्यासाठी काहीतरी आहे",
+    "शिक्षण कमी असलं तरी मार्ग आहेत, फक्त सुरुवात करा",
+    "गृहिणी, विद्यार्थी, ज्येष्ठ, सगळ्यांसाठी आयडिया",
+    "घरबसल्या काही करायचंय? मग हे पुस्तक बघा",
+    "साइड इन्कम हवंय? १०० आयडिया एका पुस्तकात",
+    "आज वाचा, आजच ठरवा काय सुरू करायचं",
 )
-BANNED_CLAIMS = ("लाख", "कमवा", "हमखास", "गॅरंटी", "खात्री", "श्रीमंत", "करोडपती")
+BANNED_CLAIMS = ("लाख", "हजार", "कोटी", "हमखास", "गॅरंटी", "खात्री", "श्रीमंत", "करोडपती", "महिन्याला", "रोज ")
+PLATFORMS = ("youtube", "telegram", "facebook", "instagram")
 
 
-def product_url() -> str:
-    return (get_env_value("PRODUCT_URL", "") or "").strip()
+def product_url(source: str = "") -> str:
+    """The sales link. With ``source`` (youtube, telegram, facebook, instagram) UTM parameters are added so the shop's
+    analytics can tell which platform a sale came from."""
+    url = (get_env_value("PRODUCT_URL", "") or "").strip()
+    if url and source:
+        sep = "&" if "?" in url else "?"
+        url = f"{url}{sep}utm_source={source}&utm_medium=video&utm_campaign=shatmarg"
+    return url
 
 
 def enabled() -> bool:
@@ -53,7 +67,7 @@ def promo_props(seed: str) -> dict | None:
     if not enabled():
         return None
     first, second = pick_hooks(seed)
-    return {"name": PRODUCT_NAME, "tagline": PRODUCT_TAGLINE, "hooks": [first, second], "cta": CTA_LINE, "cover": PRODUCT_COVER}
+    return {"name": PRODUCT_NAME, "tagline": PRODUCT_TAGLINE, "hooks": [first, second], "cta": CTA_LINE, "cover": PRODUCT_COVER, "audiences": list(AUDIENCES)}
 
 
 def attach(props: dict, seed: str) -> dict:
@@ -66,10 +80,12 @@ def attach(props: dict, seed: str) -> dict:
     return props
 
 
-def description_block(where: str = "description") -> str:
-    """The product lines for a description or caption. ``where``: description (YouTube, Telegram, Facebook) or bio (Instagram)."""
+def description_block(where: str = "youtube") -> str:
+    """The product lines for a description or caption of one platform (see ``PLATFORMS``). Instagram captions cannot hold
+    a clickable link, so they point to the bio."""
     if not enabled():
         return ""
-    if where == "bio":
-        return f"📘 {PRODUCT_NAME}: {PRODUCT_TAGLINE}, मराठीत प्रॅक्टिकल पुस्तक\n👉 {CTA_LINE_BIO}"
-    return f"📘 {PRODUCT_NAME}: {PRODUCT_TAGLINE}, मराठीत प्रॅक्टिकल पुस्तक\n👉 पुस्तक मिळवा: {product_url()}"
+    head = f"📘 {PRODUCT_NAME}: कमाईचे १००+ मार्ग, १० कॅटेगरीत ({', '.join(AUDIENCES)}), सगळ्यांसाठी.\nस्वयंरोजगार, गिग वर्क आणि स्किल्स, सगळं एका मराठी पुस्तकात."
+    if where in ("instagram", "bio"):
+        return f"{head}\n👉 {CTA_LINE_BIO}\n{DISCLAIMER}"
+    return f"{head}\n👉 पुस्तक मिळवा: {product_url(where if where in PLATFORMS else 'youtube')}\n{DISCLAIMER}"

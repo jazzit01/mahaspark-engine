@@ -141,8 +141,15 @@ export const PromoCard: React.FC<{promo: PromoProps}> = ({promo}) => {
       <div style={{flex: 1, paddingRight: 90, display: 'flex', flexDirection: 'column', gap: 26}}>
         <div style={{alignSelf: 'flex-start', background: COLORS.red, color: COLORS.white, fontWeight: 800, fontSize: 40, padding: '8px 34px 12px', borderRadius: 999, opacity: rise(6), transform: `translateY(${(1 - rise(6)) * 30}px)`}}>आमचं नवं पुस्तक</div>
         <div style={{color: COLORS.gold, fontWeight: 800, fontSize: 220, lineHeight: 1.02, opacity: rise(12), transform: `translateY(${(1 - rise(12)) * 40}px)`, textShadow: '0 8px 40px rgba(0,0,0,0.55)'}}>{promo.name}</div>
-        <div style={{color: COLORS.white, fontWeight: 800, fontSize: 76, lineHeight: 1.12, opacity: rise(18), transform: `translateY(${(1 - rise(18)) * 40}px)`}}>{promo.tagline}</div>
-        <div style={{color: COLORS.context, fontWeight: 600, fontSize: 52, lineHeight: 1.25, opacity: rise(26)}}>{promo.hooks[0]}</div>
+        <div style={{color: COLORS.white, fontWeight: 800, fontSize: 62, lineHeight: 1.12, opacity: rise(18), transform: `translateY(${(1 - rise(18)) * 40}px)`}}>{promo.tagline}</div>
+        <div style={{color: COLORS.context, fontWeight: 600, fontSize: 48, lineHeight: 1.25, opacity: rise(26)}}>{promo.hooks[0]}</div>
+        {promo.audiences && promo.audiences.length ? (
+          <div style={{display: 'flex', flexWrap: 'wrap', gap: 14, opacity: rise(30)}}>
+            {promo.audiences.map((a) => (
+              <span key={a} style={{color: COLORS.white, fontWeight: 700, fontSize: 36, padding: '4px 22px 8px', borderRadius: 999, border: '2px solid rgba(245,196,81,0.7)', background: 'rgba(245,196,81,0.12)'}}>{a}</span>
+            ))}
+          </div>
+        ) : null}
         <div style={{alignSelf: 'flex-start', marginTop: 14, display: 'flex', alignItems: 'center', gap: 22, background: COLORS.gold, color: '#1a1204', fontWeight: 800, fontSize: 58, padding: '18px 54px 22px', borderRadius: 999, boxShadow: '0 14px 50px rgba(245,196,81,0.35)', opacity: rise(34), transform: `scale(${0.94 + 0.06 * rise(34)})`}}>
           <span>{promo.cta}</span>
           <Chevron size={58} color="#1a1204" />

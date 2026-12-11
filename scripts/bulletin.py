@@ -300,8 +300,8 @@ def build_title(items: list[dict], slot_label: str) -> str:
 
 def build_description(items: list[dict], props: dict, slot_label: str) -> str:
     lines = [f"MahaSpark मराठी बातम्या: {slot_label} {len(items)} ताज्या आणि महत्त्वाच्या बातम्या एकाच बुलेटिनमध्ये.", ""]
-    if promo.description_block():
-        lines += [promo.description_block(), ""]  # the book first: visible above "show more"
+    if promo.description_block("youtube"):
+        lines += [promo.description_block("youtube"), ""]  # the book first: visible above "show more"
     lines += ["⏱️ बातम्या (Chapters)"]
     chapters = [(e["start"], e["headline"]) for e in props["items"]] + [(props["outro_start"], "MahaSpark फॉलो करा")]
     for start, text in chapters:
