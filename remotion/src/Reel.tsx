@@ -14,6 +14,7 @@ import {
 } from './constants';
 import {Outro} from './bulletin/Outro';
 import {SceneCard} from './SceneCard';
+import {PromoTop} from './promo/PromoBanner';
 import {SharedOverlay} from './SharedOverlay';
 import {getStudio} from './studios';
 import {getPalette, overMedia} from './theme';
@@ -120,10 +121,16 @@ export const Reel: React.FC<Story> = (story) => {
         <SharedOverlay palette={palette} />
       </Sequence>
 
+      {story.promo ? (
+        <Sequence from={0} durationInFrames={outroStart} layout="none">
+          <PromoTop promo={story.promo} frames={outroStart} />
+        </Sequence>
+      ) : null}
+
       {hasOutro(story) ? (
         <>
           <Sequence from={outroStart} durationInFrames={durationInFrames - outroStart}>
-            <Outro />
+            <Outro promo={story.promo} />
           </Sequence>
           <Sequence from={Math.max(0, outroStart - WHOOSH_LEAD_FRAMES)} layout="none">
             <Audio src={staticFile('whoosh.wav')} volume={WHOOSH_VOLUME} />

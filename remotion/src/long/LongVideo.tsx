@@ -3,6 +3,7 @@ import {AbsoluteFill, Audio, Img, Sequence, interpolate, staticFile, useCurrentF
 import {BED_DUCK, BED_VOLUME, WHOOSH_VOLUME} from '../constants';
 import {COLORS, WHOOSH_FRAMES_EARLY} from '../bulletin/constants';
 import {Outro} from '../bulletin/Outro';
+import {PromoTop} from '../promo/PromoBanner';
 import {getStudio} from '../studios';
 import {ExplainerScene} from './ExplainerScenes';
 import {LongCaptions} from './LongCaptions';
@@ -121,9 +122,15 @@ export const LongVideo: React.FC<LongProps> = (props) => {
         <Img src={staticFile('logo.png')} style={{position: 'absolute', left: 72, top: 20, height: 190}} />
       </Sequence>
 
+      {props.promo && !props.clip ? (
+        <Sequence from={0} durationInFrames={outroStart} layout="none">
+          <PromoTop promo={props.promo} frames={outroStart} />
+        </Sequence>
+      ) : null}
+
       {props.clip ? null : (
         <Sequence from={outroStart} durationInFrames={outroFrames}>
-          <Outro />
+          <Outro promo={props.promo} />
         </Sequence>
       )}
 

@@ -208,7 +208,7 @@ def post_reel_to_facebook(story: dict) -> str:
         print(f"ℹ️ Facebook Reel skipped: {reason}.")
         return ""
     try:
-        video_id = publish_facebook.post_reel_to_facebook(str(REEL_PATH), publish_instagram.build_caption(story))
+        video_id = publish_facebook.post_reel_to_facebook(str(REEL_PATH), publish_instagram.build_caption(story, "facebook"))
         return f" - Facebook: OK {video_id}"
     except Exception as exc:  # noqa: BLE001 - the video is already delivered to Telegram
         print(f"⚠️ Facebook Reel failed: {type(exc).__name__}: {str(exc)[:200]}")

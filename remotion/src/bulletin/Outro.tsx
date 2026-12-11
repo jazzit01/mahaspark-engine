@@ -2,10 +2,16 @@ import React from 'react';
 import {AbsoluteFill, Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {fontFamily} from '../fonts';
 import {CHANNEL_HANDLE, COLORS} from './constants';
+import {PromoCard} from '../promo/PromoBanner';
+import {PromoProps} from '../promo/types';
+
+/** With a book promotion the first 4 s are the sales end card; the follow call then plays exactly as before. */
+const CARD_FRAMES = 120;
 
 /** The one fixed outro, identical in every bulletin: logo, follow call, animated subscribe pill, channel handle. */
-export const Outro: React.FC = () => {
-  const frame = useCurrentFrame();
+export const Outro: React.FC<{promo?: PromoProps}> = ({promo}) => {
+  const raw = useCurrentFrame();
+  const frame = promo ? Math.max(0, raw - CARD_FRAMES) : raw;
   const {fps} = useVideoConfig();
   const pop = (delay: number) => spring({frame: frame - delay, fps, config: {damping: 12, mass: 0.8}});
   const rise = (delay: number) => spring({frame: frame - delay, fps, config: {damping: 200}});
@@ -38,6 +44,11 @@ export const Outro: React.FC = () => {
         सबस्क्राईब करा
       </div>
       <div style={{marginTop: 40, color: COLORS.context, fontWeight: 600, fontSize: 48, opacity: rise(40)}}>{CHANNEL_HANDLE}</div>
+      {promo ? (
+        <AbsoluteFill style={{opacity: interpolate(raw, [CARD_FRAMES - 12, CARD_FRAMES], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})}}>
+          <PromoCard promo={promo} />
+        </AbsoluteFill>
+      ) : null}
     </AbsoluteFill>
   );
 };

@@ -28,6 +28,7 @@ import editorial_engine as ee
 import factcheck
 import longform
 import manual_kit
+import promo
 import send_telegram
 import shorts
 import topic_bank
@@ -266,6 +267,8 @@ def build_description(quiz: dict, props: dict) -> str:
         labels.append("आजची क्विझ" if s["kind"] == "quiz_intro" else f"प्रश्न {number}" if s["kind"] in ("question", "answer") else "तुमचा स्कोअर")
     marks = [(t, label) for t, label in longform.chapters(props, labels)]
     lines = [quiz["social_caption"] or quiz["title"], ""]
+    if promo.description_block("youtube"):
+        lines += [promo.description_block("youtube"), ""]
     if marks:
         lines += ["⏱️ प्रश्न (Chapters)", *[f"{longform.timestamp(t)} {label}" for t, label in marks], ""]
     credit = wiki_sources.credit_line(quiz.get("credit_urls") or [])

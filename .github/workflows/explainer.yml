@@ -151,6 +151,12 @@ jobs:
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           YOUTUBE_PRIVACY: ${{ vars.YOUTUBE_PRIVACY }}
+          PRODUCT_URL: ${{ vars.PRODUCT_URL }}
+          PROMO_ENABLED: ${{ vars.PROMO_ENABLED }}
+          PROMO_OFFER: ${{ vars.PROMO_OFFER }}
+          PROMO_OFFER_UNTIL: ${{ vars.PROMO_OFFER_UNTIL }}
+          PRODUCT_PRICE: ${{ vars.PRODUCT_PRICE }}
+          PRODUCT_MRP: ${{ vars.PRODUCT_MRP }}
         run: python scripts/explainer.py draft --topic "$TOPIC" --url "$URL_INPUT"
 
       - name: Save the draft to the repository (you edit it there)
@@ -192,6 +198,12 @@ jobs:
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           YOUTUBE_PRIVACY: ${{ vars.YOUTUBE_PRIVACY }}
+          PRODUCT_URL: ${{ vars.PRODUCT_URL }}
+          PROMO_ENABLED: ${{ vars.PROMO_ENABLED }}
+          PROMO_OFFER: ${{ vars.PROMO_OFFER }}
+          PROMO_OFFER_UNTIL: ${{ vars.PROMO_OFFER_UNTIL }}
+          PRODUCT_PRICE: ${{ vars.PRODUCT_PRICE }}
+          PRODUCT_MRP: ${{ vars.PRODUCT_MRP }}
         run: python scripts/explainer.py produce "$FILE_INPUT"
 
       - name: Remember the voices (for a retry)
