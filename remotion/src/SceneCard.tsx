@@ -18,6 +18,9 @@ type Props = {
   total: number;
   /** Optional animated graphic (figure, place or quote) for this scene. */
   motion?: SceneMotion;
+  /** News frame: place the card inside this box (px) and scale the type. */
+  box?: {left: number; top: number; right: number; bottom: number};
+  typeScale?: number;
 };
 
 /** Space reserved below the card for the karaoke captions (px from the bottom edge). */
@@ -27,7 +30,7 @@ type Props = {
  * line as a sub-heading and, when the story supports one, an animated graphic. Spring entrances (staggered),
  * scale/fade exit. No boxes: the text sits directly on the studio or on the dimmed footage.
  */
-export const SceneCard: React.FC<Props> = ({headline, description, palette, durationInFrames, index, total, motion}) => {
+export const SceneCard: React.FC<Props> = ({headline, description, palette, durationInFrames, index, total, motion, box, typeScale = 1}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const layout = useLayout();
@@ -51,10 +54,10 @@ export const SceneCard: React.FC<Props> = ({headline, description, palette, dura
     <div
       style={{
         position: 'absolute',
-        left: layout.safeSide,
-        right: layout.safeSide,
-        top: layout.safeTop + 6,
-        bottom: layout.cardBottom,
+        left: box ? box.left : layout.safeSide,
+        right: box ? box.right : layout.safeSide,
+        top: box ? box.top : layout.safeTop + 6,
+        bottom: box ? box.bottom : layout.cardBottom,
         display: 'flex',
         flexDirection: 'column',
         gap: 24,
@@ -89,7 +92,7 @@ export const SceneCard: React.FC<Props> = ({headline, description, palette, dura
               flex: 1,
               minWidth: 0,
               color: palette.textPrimary,
-              fontSize: layout.headlineSize(headline.length),
+              fontSize: Math.round(layout.headlineSize(headline.length) * typeScale),
               fontWeight: 800,
               lineHeight: 1.22,
               letterSpacing: -0.4,
@@ -106,7 +109,7 @@ export const SceneCard: React.FC<Props> = ({headline, description, palette, dura
             ...staged(subEnter),
             marginLeft: 44,
             color: palette.textSecondary,
-            fontSize: layout.descriptionSize,
+            fontSize: Math.round(layout.descriptionSize * typeScale),
             fontWeight: 600,
             lineHeight: 1.45,
             textShadow: palette.textShadow,

@@ -103,4 +103,6 @@ export type Story = {
   media_credits?: string[];
   /** The book promotion (scripts/promo.py); absent = none. */
   promo?: PromoProps;
+  /** 'news' = the white-panel broadcast frame (scripts/news_frame.py); absent = the animated studios. */
+  frame?: 'news';
 };
