@@ -44,10 +44,12 @@ const stripPunctuation = (text: string) => text.replace(/[.,]+$/, '');
 type Props = {
   words: StoryWord[];
   palette: Palette;
+  /** News frame: show the captions in this rectangle (px) instead of the bottom plate. */
+  rect?: {left: number; top: number; width: number; height: number; size: number; plate: boolean};
 };
 
 /** Word-by-word karaoke captions synced to story.words; the active word is highlighted and lifted. */
-export const Captions: React.FC<Props> = ({words, palette}) => {
+export const Captions: React.FC<Props> = ({words, palette, rect}) => {
   const layout = useLayout();
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
@@ -72,6 +74,25 @@ export const Captions: React.FC<Props> = ({words, palette}) => {
 
   const chunkFrame = frame - Math.round(chunk.start * fps);
   const fadeIn = interpolate(chunkFrame, [-2, 4], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+
+  if (rect) {
+    return (
+      <div style={{position: 'absolute', left: rect.left, top: rect.top, width: rect.width, height: rect.height, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', opacity: fadeIn, fontFamily}}>
+        <div style={{display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: Math.round(rect.size * 0.3), rowGap: 0, padding: rect.plate ? '10px 22px 14px' : 0, borderRadius: 18, background: rect.plate ? palette.captionPlate : 'transparent'}}>
+          {chunk.words.map((word, i) => {
+            const active = t >= word.start && t < word.end;
+            const spoken = t >= word.end;
+            const color = active ? palette.captionActive : spoken ? palette.captionSpoken : palette.captionUpcoming;
+            return (
+              <span key={`${index}-${i}`} style={{color, fontSize: rect.size, fontWeight: active ? 800 : 700, lineHeight: 1.18, display: 'inline-block'}}>
+                {stripPunctuation(word.text)}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

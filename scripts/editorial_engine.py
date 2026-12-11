@@ -609,6 +609,9 @@ def save_story(story: dict, path: Path = STORY_PATH) -> Path:
     import promo
 
     promo.attach(story, " ".join(s.get("headline", "") for s in story.get("scenes", [])))  # the book promotion (promo.py)
+    import news_frame
+
+    news_frame.attach(story)  # the white-panel frame look (off unless NEWS_FRAME=1)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(story, ensure_ascii=False, indent=2), encoding="utf-8")
     return path

@@ -15,6 +15,7 @@ import {
 import {Outro} from './bulletin/Outro';
 import {SceneCard} from './SceneCard';
 import {PromoTop} from './promo/PromoBanner';
+import {FrameBackground, FramePromo, FrameReveal, frameFor, framePalette} from './NewsFrame';
 import {SharedOverlay} from './SharedOverlay';
 import {getStudio} from './studios';
 import {getPalette, overMedia} from './theme';
@@ -43,8 +44,11 @@ export const totalFrames = (story: Story, fps: number): number =>
  * Audio: anchor voiceover, studio bed at -20 dB, and a whoosh on every scene cut.
  */
 export const Reel: React.FC<Story> = (story) => {
-  const {fps, durationInFrames} = useVideoConfig();
-  const palette = getPalette(story.visual_theme);
+  const {fps, durationInFrames, width, height} = useVideoConfig();
+  const framed = story.frame === 'news';
+  const geometry = frameFor(width, height);
+  const landscape = width >= height;
+  const palette = framed ? framePalette(getPalette(story.visual_theme), landscape) : getPalette(story.visual_theme);
   const Studio = getStudio(story.visual_theme);
 
   const scenes = story.scenes;
@@ -75,12 +79,16 @@ export const Reel: React.FC<Story> = (story) => {
 
   return (
     <AbsoluteFill style={{background: palette.background}}>
-      <AbsoluteFill style={story.bg_hue ? {filter: `hue-rotate(${story.bg_hue}deg)`} : undefined}>
-        <Studio />
-      </AbsoluteFill>
+      {framed ? (
+        <FrameBackground geometry={geometry} />
+      ) : (
+        <AbsoluteFill style={story.bg_hue ? {filter: `hue-rotate(${story.bg_hue}deg)`} : undefined}>
+          <Studio />
+        </AbsoluteFill>
+      )}
 
       {scenes.map((scene, i) => {
-        if (!scene.media) return null;
+        if (framed || !scene.media) return null;
         const sceneFrames = Math.max(1, ends[i] - starts[i]);
         const last = i === scenes.length - 1;
         const nextHasMedia = !last && Boolean(scenes[i + 1].media);
@@ -99,31 +107,41 @@ export const Reel: React.FC<Story> = (story) => {
         );
       })}
 
-      {scenes.map((scene, i) => (
-        <Sequence key={i} from={starts[i]} durationInFrames={Math.max(1, ends[i] - starts[i])} layout="none">
-          {HEADLINE_MOTION_ENABLED ? <HeadlineMotion palette={scene.media ? overMedia(palette) : palette} words={story.words} startFrame={starts[i]} index={i} overMedia={Boolean(scene.media)} /> : null}
+      {scenes.map((scene, i) => {
+        const len = Math.max(1, ends[i] - starts[i]);
+        const card = (
           <SceneCard
             headline={scene.headline}
             description={scene.description}
-            palette={scene.media ? overMedia(palette) : palette}
-            durationInFrames={Math.max(SCENE_EXIT_FRAMES + 1, ends[i] - starts[i])}
+            palette={framed ? palette : scene.media ? overMedia(palette) : palette}
+            durationInFrames={Math.max(SCENE_EXIT_FRAMES + 1, len)}
             index={i}
             total={scenes.length}
             motion={scene.motion}
+            box={framed ? geometry.box : undefined}
+            typeScale={framed ? geometry.scale : 1}
           />
-        </Sequence>
-      ))}
+        );
+        return (
+          <Sequence key={i} from={starts[i]} durationInFrames={len} layout="none">
+            {!framed && HEADLINE_MOTION_ENABLED ? <HeadlineMotion palette={scene.media ? overMedia(palette) : palette} words={story.words} startFrame={starts[i]} index={i} overMedia={Boolean(scene.media)} /> : null}
+            {framed ? <FrameReveal box={geometry.box} first={i === 0}>{card}</FrameReveal> : card}
+          </Sequence>
+        );
+      })}
 
-      <Captions words={story.caption_words ?? story.words} palette={palette} />
+      <Captions words={story.caption_words ?? story.words} palette={palette} rect={framed ? geometry.captions : undefined} />
 
       {/* the steady logo layer covers the story only; the outro shows its own large logo */}
-      <Sequence from={0} durationInFrames={outroStart} layout="none">
-        <SharedOverlay palette={palette} />
-      </Sequence>
+      {framed ? null : (
+        <Sequence from={0} durationInFrames={outroStart} layout="none">
+          <SharedOverlay palette={palette} />
+        </Sequence>
+      )}
 
       {story.promo ? (
         <Sequence from={0} durationInFrames={outroStart} layout="none">
-          <PromoTop promo={story.promo} frames={outroStart} />
+          {framed ? <FramePromo promo={story.promo} geometry={geometry} frames={outroStart} /> : <PromoTop promo={story.promo} frames={outroStart} />}
         </Sequence>
       ) : null}
 

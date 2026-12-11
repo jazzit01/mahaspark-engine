@@ -102,6 +102,8 @@ jobs:
           PROMO_ENABLED: ${{ vars.PROMO_ENABLED }}
           PROMO_OFFER: ${{ vars.PROMO_OFFER }}
           PROMO_OFFER_UNTIL: ${{ vars.PROMO_OFFER_UNTIL }}
+          # '1' = the white-panel news frame look for reels and Shorts (scripts/news_frame.py); empty = the animated studios.
+          NEWS_FRAME: ${{ vars.NEWS_FRAME }}
           PRODUCT_PRICE: ${{ vars.PRODUCT_PRICE }}
           PRODUCT_MRP: ${{ vars.PRODUCT_MRP }}
           YOUTUBE_UPLOAD_REELS: ${{ vars.YOUTUBE_UPLOAD_REELS }}
