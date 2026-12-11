@@ -1,3 +1,4 @@
+import {PromoProps} from '../promo/types';
 export type LongWord = {text: string; start: number; end: number};
 
 export type LongMedia = {file: string; width: number; height: number};
@@ -57,6 +58,7 @@ export type LongProps = {
   map?: GeoPin;
   /** Shorts cut: only this part (seconds) of the video is shown, vertical, no outro. */
   clip?: {start: number; end: number};
+  promo?: PromoProps;
   /** Diagnostics only: sound parts to leave out of the mix ('voice' | 'bed' | 'whoosh' | 'sting'), see the quiz workflow step 'stems'. */
   mute?: string[];
   scenes: LongScene[];

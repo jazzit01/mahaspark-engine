@@ -28,6 +28,7 @@ import factcheck
 import geo
 import longform
 import manual_kit
+import promo
 import send_telegram
 import shorts
 import topic_bank
@@ -318,6 +319,8 @@ def write_explainer(title: str, summary: str, article_text: str, source_url: str
 
 def build_description(ex: dict, props: dict) -> str:
     lines = [ex["social_caption"] or ex["title"], ""]
+    if promo.description_block():
+        lines += [promo.description_block(), ""]
     marks = longform.chapters(props, [s["headline"] for s in ex["scenes"]])
     if marks:
         lines += ["⏱️ अध्याय (Chapters)", *[f"{longform.timestamp(t)} {label}" for t, label in marks], ""]

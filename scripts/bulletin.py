@@ -27,6 +27,7 @@ import fetch_news
 import media_fetch
 import send_telegram
 import manual_kit
+import promo
 import youtube_upload
 from config import (
     BULLETIN_COMPOSITION_ID,
@@ -273,6 +274,9 @@ def assemble(items: list[dict], credits: list[str]) -> dict:
 
 
 def write_props(props: dict, path: Path = BULLETIN_JSON) -> None:
+    import promo
+
+    promo.attach(props, " ".join(i.get("headline", "") for i in props.get("items", [])))
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(props, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -295,7 +299,10 @@ def build_title(items: list[dict], slot_label: str) -> str:
 
 
 def build_description(items: list[dict], props: dict, slot_label: str) -> str:
-    lines = [f"MahaSpark मराठी बातम्या: {slot_label} {len(items)} ताज्या आणि महत्त्वाच्या बातम्या एकाच बुलेटिनमध्ये.", "", "⏱️ बातम्या (Chapters)"]
+    lines = [f"MahaSpark मराठी बातम्या: {slot_label} {len(items)} ताज्या आणि महत्त्वाच्या बातम्या एकाच बुलेटिनमध्ये.", ""]
+    if promo.description_block():
+        lines += [promo.description_block(), ""]  # the book first: visible above "show more"
+    lines += ["⏱️ बातम्या (Chapters)"]
     chapters = [(e["start"], e["headline"]) for e in props["items"]] + [(props["outro_start"], "MahaSpark फॉलो करा")]
     for start, text in chapters:
         lines.append(f"{timestamp(start)} {text}")

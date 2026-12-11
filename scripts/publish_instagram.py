@@ -26,12 +26,16 @@ def instagram_enabled() -> bool:
     return os.getenv("ENABLE_INSTAGRAM", "").strip().lower() == "true"
 
 
-def build_caption(story: dict) -> str:
+def build_caption(story: dict, where: str = "bio") -> str:
     """Caption: the SEO caption, the follow call, then the hashtags (Instagram allows up to 30), cut to the limit."""
     five = story.get("five_w_one_h") or {}
     parts = [str(story.get("social_caption", "")).strip()]
     if not parts[0] and five.get("what"):
         parts = [str(five["what"]).strip()]
+    import promo
+
+    if promo.description_block(where):
+        parts.append(promo.description_block(where))  # Instagram captions cannot hold a clickable link: "link in bio"
     parts.append("🔔 MahaSpark ला फॉलो करा, रोज ताज्या बातम्या मिळवा.")
     tags = " ".join(str(story.get("hashtags", "")).split()[:30])
     if tags:

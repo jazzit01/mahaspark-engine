@@ -47,7 +47,11 @@ def allowed_reel_uploads(hour: int, done_today: int, slots: tuple[int, ...] = RE
 
 def build_reel_description(story: dict, short: bool = False) -> str:
     five = story.get("five_w_one_h") or {}
+    import promo
+
     lines = [str(story.get("social_caption", "")).strip(), ""]
+    if promo.description_block():
+        lines += [promo.description_block(), ""]  # the book: right under the caption, above "show more"
     if five.get("what"):
         lines += ["📰 मुख्य मुद्दा", f"• {five['what']}", ""]
     credits = story.get("media_credits") or []

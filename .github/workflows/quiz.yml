@@ -161,6 +161,8 @@ jobs:
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           YOUTUBE_PRIVACY: ${{ vars.YOUTUBE_PRIVACY }}
+          PRODUCT_URL: ${{ vars.PRODUCT_URL }}
+          PROMO_ENABLED: ${{ vars.PROMO_ENABLED }}
         run: python scripts/quiz.py draft --topic "$TOPIC" --url "$URL_INPUT"
 
       - name: Save the draft to the repository (you edit it there)
@@ -200,6 +202,8 @@ jobs:
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           YOUTUBE_PRIVACY: ${{ vars.YOUTUBE_PRIVACY }}
+          PRODUCT_URL: ${{ vars.PRODUCT_URL }}
+          PROMO_ENABLED: ${{ vars.PROMO_ENABLED }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python scripts/quiz.py upload "$FILE_INPUT"
 
@@ -235,6 +239,8 @@ jobs:
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           YOUTUBE_PRIVACY: ${{ vars.YOUTUBE_PRIVACY }}
+          PRODUCT_URL: ${{ vars.PRODUCT_URL }}
+          PROMO_ENABLED: ${{ vars.PROMO_ENABLED }}
         run: python scripts/quiz.py produce "$FILE_INPUT"
 
       - name: Sound in separate parts (diagnostic only, nothing is uploaded or sent)

@@ -1,3 +1,4 @@
+import {PromoProps} from './promo/types';
 export type ThemeName =
   | 'PrimeGridStudio'
   | 'BreakingNewsStudio'
@@ -100,4 +101,6 @@ export type Story = {
   /** Studio previews set this to false because voiceover.wav does not exist there. */
   audio?: boolean;
   media_credits?: string[];
+  /** The book promotion (scripts/promo.py); absent = none. */
+  promo?: PromoProps;
 };

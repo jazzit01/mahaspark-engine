@@ -1,3 +1,4 @@
+import {PromoProps} from '../promo/types';
 export type BulletinPhoto = {
   src: string; // path inside remotion/public
   width: number;
@@ -28,4 +29,5 @@ export type BulletinProps = {
   outro_start: number;
   total_seconds: number;
   credits: string[];
+  promo?: PromoProps;
 };

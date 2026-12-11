@@ -6,6 +6,7 @@ import {ItemScreen} from './ItemScreen';
 import {Outro} from './Outro';
 import {Ticker} from './Ticker';
 import {BulletinProps} from './types';
+import {PromoTop} from '../promo/PromoBanner';
 
 const FPS = 30;
 
@@ -45,8 +46,14 @@ export const BulletinReel: React.FC<BulletinProps> = (props) => {
         <Img src={staticFile('logo.png')} style={{position: 'absolute', left: 72, top: 20, height: 190}} />
       </Sequence>
 
+      {props.promo ? (
+        <Sequence from={0} durationInFrames={outroStart} layout="none">
+          <PromoTop promo={props.promo} frames={outroStart} />
+        </Sequence>
+      ) : null}
+
       <Sequence from={outroStart} durationInFrames={outroFrames}>
-        <Outro />
+        <Outro promo={props.promo} />
       </Sequence>
 
       {/* whoosh on every cut, a little ahead of the wipe's peak */}

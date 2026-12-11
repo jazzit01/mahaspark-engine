@@ -102,6 +102,8 @@ jobs:
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           YOUTUBE_PRIVACY: ${{ vars.YOUTUBE_PRIVACY }}
+          PRODUCT_URL: ${{ vars.PRODUCT_URL }}
+          PROMO_ENABLED: ${{ vars.PROMO_ENABLED }}
           BULLETIN_ITEMS: ${{ vars.BULLETIN_ITEMS }}
         run: python scripts/bulletin.py
 
