@@ -40,6 +40,30 @@ const Chevron: React.FC<{size: number; color: string}> = ({size, color}) => {
   );
 };
 
+/** The book cover as a catchy object: gold border, glow, a light band crossing it, a gentle sway and (with an offer) a pulsing red discount sticker. */
+const CoverArt: React.FC<{promo: PromoProps; height: number; tilt: number; delay?: number}> = ({promo, height, tilt, delay = 0}) => {
+  const frame = useCurrentFrame() - delay;
+  const width = Math.round(height / 1.415);
+  const shine = (((Math.max(0, frame) % 105) / 105) * 240) - 60;
+  const pulse = 1 + Math.sin(frame / 7) * 0.05;
+  const d = Math.round(width * 0.62);
+  const parts = promo.offer ? promo.offer.off.split(' ') : [];
+  return (
+    <div style={{position: 'relative', width, height, flexShrink: 0, transform: `rotate(${tilt + Math.sin(frame / 26) * 2}deg)`, filter: `drop-shadow(0 0 ${12 + Math.sin(frame / 12) * 7}px rgba(245,196,81,0.6)) drop-shadow(0 10px 20px rgba(0,0,0,0.55))`}}>
+      <div style={{position: 'absolute', inset: 0, borderRadius: 7, overflow: 'hidden', border: `3px solid ${COLORS.gold}`}}>
+        <Img src={staticFile(promo.cover)} style={{width: '100%', height: '100%', objectFit: 'cover'}} />
+        <div style={{position: 'absolute', top: 0, bottom: 0, left: `${shine}%`, width: '28%', background: 'linear-gradient(100deg, transparent, rgba(255,255,255,0.45), transparent)', transform: 'skewX(-12deg)'}} />
+      </div>
+      {promo.offer ? (
+        <div style={{position: 'absolute', right: -Math.round(width * 0.08), bottom: Math.round(width * 0.1), width: d, height: d, borderRadius: '50%', background: COLORS.red, border: `3px solid ${COLORS.gold}`, color: COLORS.white, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', lineHeight: 1.02, fontWeight: 800, transform: `scale(${pulse})`, boxShadow: '0 6px 16px rgba(0,0,0,0.5)', fontFamily}}>
+          <span style={{fontSize: Math.round(d * 0.34)}}>{parts[0]}</span>
+          <span style={{fontSize: Math.round(d * 0.22)}}>{parts[1] ?? ''}</span>
+        </div>
+      ) : null}
+    </div>
+  );
+};
+
 const Ribbon: React.FC<{promo: PromoProps; hook: string; landscape: boolean; windowFrames: number}> = ({promo, hook, landscape, windowFrames}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
@@ -74,17 +98,31 @@ const Ribbon: React.FC<{promo: PromoProps; hook: string; landscape: boolean; win
         overflow: 'hidden',
       }}
     >
-      <Img src={staticFile(promo.cover)} style={{height: landscape ? 126 : 150, borderRadius: 6, boxShadow: '0 8px 24px rgba(0,0,0,0.55)', transform: 'rotate(-3deg)', flexShrink: 0}} />
+      {landscape ? (
+        <div style={{marginLeft: 6, marginRight: 14}}><CoverArt promo={promo} height={158} tilt={-4} /></div>
+      ) : (
+        <Img src={staticFile(promo.cover)} style={{height: 150, borderRadius: 6, boxShadow: '0 8px 24px rgba(0,0,0,0.55)', transform: 'rotate(-3deg)', flexShrink: 0}} />
+      )}
       <div style={{display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0}}>
         <div style={{color: COLORS.white, fontWeight: 800, fontSize: size, lineHeight: 1.18, opacity: interpolate(frame, [8, 22], [0, 1], {extrapolateRight: 'clamp'}), transform: `translateY(${interpolate(frame, [8, 22], [14, 0], {extrapolateRight: 'clamp'})}px)`}}>{hook}</div>
         <div style={{display: 'flex', alignItems: 'center', gap: 10, color: COLORS.gold, fontWeight: 800, fontSize: landscape ? 32 : 28}}>
           <span>{promo.name}</span>
           <span style={{color: 'rgba(255,255,255,0.45)'}}>·</span>
-          <span style={{color: COLORS.white, fontWeight: 600}}>{promo.offer ? promo.offer.note : promo.cta}</span>
+          {landscape && promo.offer ? (
+            <>
+              <span style={{color: COLORS.white, fontWeight: 700}}>{promo.offer.note} ऑफर:</span>
+              <span style={{color: COLORS.white, fontWeight: 700, textDecoration: 'line-through', textDecorationThickness: 3, opacity: 0.75}}>{promo.offer.mrp}</span>
+              <span style={{color: COLORS.white, fontWeight: 700}}>फक्त</span>
+              <span style={{background: COLORS.gold, color: '#1a1204', fontWeight: 800, fontSize: 40, padding: '0 14px 4px', borderRadius: 10, boxShadow: `0 0 ${10 + shimmer * 18}px rgba(245,196,81,0.7)`}}>{promo.offer.price}/-</span>
+              <span style={{color: COLORS.white, fontWeight: 700}}>({promo.offer.off})</span>
+            </>
+          ) : (
+            <span style={{color: COLORS.white, fontWeight: 600}}>{promo.offer ? promo.offer.note : promo.cta}</span>
+          )}
           <Chevron size={landscape ? 34 : 30} color={COLORS.gold} />
         </div>
       </div>
-      {promo.offer ? (
+      {promo.offer && !landscape ? (
         <div style={{flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1.05, padding: landscape ? '8px 22px 12px' : '6px 14px 10px', borderRadius: 14, background: COLORS.gold, color: '#1a1204', boxShadow: `0 0 ${14 + shimmer * 20}px rgba(245,196,81,${0.4 + shimmer * 0.4})`}}>
           <span style={{fontWeight: 700, fontSize: landscape ? 26 : 22, textDecoration: 'line-through', opacity: 0.7}}>{promo.offer.mrp}</span>
           <span style={{fontWeight: 800, fontSize: landscape ? 62 : 48}}>{promo.offer.price}</span>
@@ -109,8 +147,20 @@ const Chip: React.FC<{promo: PromoProps; landscape: boolean; hiddenWindows: [num
   const float = Math.sin(frame / 22) * 4;
   const h = landscape ? 128 : 140;
   return (
-    <div style={{position: 'absolute', right: landscape ? 44 : 36, top: (landscape ? 22 : 40) + float, opacity, fontFamily, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6}}>
-      <Img src={staticFile(promo.cover)} style={{height: h, borderRadius: 6, border: `3px solid ${COLORS.gold}`, boxShadow: '0 10px 30px rgba(0,0,0,0.55)', transform: 'rotate(3deg)'}} />
+    <div style={{position: 'absolute', right: landscape ? 52 : 36, top: (landscape ? 2 : 40) + float, opacity, fontFamily, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6}}>
+      {landscape ? (
+        <>
+          <CoverArt promo={promo} height={142} tilt={3} />
+          {promo.offer ? (
+            <div style={{position: 'relative', marginTop: -4, display: 'flex', alignItems: 'baseline', gap: 8, padding: '2px 14px 6px', borderRadius: 12, background: 'rgba(8,16,40,0.92)', border: `2px solid ${COLORS.gold}`, boxShadow: '0 6px 18px rgba(0,0,0,0.5)', zIndex: 2}}>
+              <span style={{color: COLORS.white, fontWeight: 700, fontSize: 24, textDecoration: 'line-through', opacity: 0.75}}>{promo.offer.mrp}</span>
+              <span style={{color: COLORS.gold, fontWeight: 800, fontSize: 44}}>{promo.offer.price}/-</span>
+            </div>
+          ) : null}
+        </>
+      ) : (
+        <Img src={staticFile(promo.cover)} style={{height: h, borderRadius: 6, border: `3px solid ${COLORS.gold}`, boxShadow: '0 10px 30px rgba(0,0,0,0.55)', transform: 'rotate(3deg)'}} />
+      )}
     </div>
   );
 };

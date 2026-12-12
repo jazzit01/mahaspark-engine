@@ -462,3 +462,8 @@ Workflow `quiz.yml` step `stems` (same `file` input as produce; no upload, no Te
 - Real phone check: Instagram's bottom UI (account row) starts at about y 1710 of the 1920 px video, so the book card now sits at y 1520-1695, just above the bottom of the white panel; the captions have their own 172 px area (y 1268-1440, three lines at 40 px, line-height 1.32 so Devanagari matras are not clipped; they were clipped at 82 px); the news area is 425-1268. The cover (180 px) pokes above the card to about y 1446, below the captions.
 - Instagram cover frame: container field `thumb_offset` (`publish_instagram.thumb_offset_ms`, default 2000 ms, env `INSTAGRAM_THUMB_OFFSET_MS`), because the framed video is empty at 0 s and the profile grid showed blank tiles. Not set for Facebook/YouTube/Telegram (their covers are chosen differently).
 - Not verified here (no real render): the layout on a phone.
+
+### Book promotion on the explainer and quiz (landscape `PromoTop`)
+
+- The explainer, quiz and unframed landscape reels use `PromoTop` (top band y < 205, right side, never over the headline). Landscape now uses `CoverArt` (gold border, glow, light band crossing it, gentle sway, pulsing red "९०% सूट" sticker): the persistent chip is a 142 px cover with a struck-₹४९० / gold ₹४९/- tag under it; the 6 s ribbon (twice per video) has a 158 px cover, the hook line and the owner's offer row "शतमार्ग · मर्यादित काळासाठी ऑफर: ₹४९० फक्त ₹४९/- (९०% सूट)" (₹४९० struck, ₹४९/- in a gold chip). Portrait ribbon/chip are unchanged. Without an offer the old cta row shows and no sticker is drawn.
+- Not verified here (no real render; the layout was checked in a static mock): animation and fit against real headlines in `MahaSparkLong`.
