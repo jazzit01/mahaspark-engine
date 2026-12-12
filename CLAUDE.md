@@ -454,7 +454,7 @@ Workflow `quiz.yml` step `stems` (same `file` input as produce; no upload, no Te
 ### Frame fixes: headline clip, bigger animated cover
 
 - Headline top was clipped (Devanagari top matras + slide-up inside an `overflow: hidden` box with line-height 1.18): the headline box now starts 24 px higher with 24 px padding, line-height 1.3, and `fitHeadline` assumes 1.36 per line. Same in the bulletin item.
-- Cover: portrait 180 px (breaks out of the card top, news area keeps its size (headline max 450, story 425-1214), captions at y 1214-1296, the card sits lower (y 1372-1550) so the 180 px cover never covers the captions), landscape 232 px. It pops in with a small overshoot, sways slightly and has a pulsing gold glow. `frame_lines()` entries may be one line; the "who it is for" line is now one line: "शतमार्ग: प्रत्येकासाठी यात एक मार्ग आहे".
+- Cover: portrait 180 px (breaks out of the card top, news area keeps its size (headline max 450, story 425-1214), captions at y 1214-1296, the card sits lower (y 1372-1550) so the 180 px cover never covers the captions), landscape 218 px (sticker inside the cover edge, story text starts at x 296 so nothing touches the headline). It pops in with a small overshoot, sways slightly and has a pulsing gold glow. `frame_lines()` entries may be one line; the "who it is for" line is now one line: "शतमार्ग: प्रत्येकासाठी यात एक मार्ग आहे".
 - Not verified here (no real render): the animation.
 
 ### Portrait layout v4 (owner feedback on real Instagram), cover frame

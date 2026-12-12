@@ -28,7 +28,7 @@ export type FrameGeometry = {
 
 export const FRAME_LANDSCAPE: FrameGeometry = {
   src: 'frames/news-landscape.jpg',
-  story: {left: 270, top: 215, width: 1560, height: 710, headlineMaxH: 400, bulletSize: 42, visible: 3},
+  story: {left: 296, top: 215, width: 1534, height: 710, headlineMaxH: 400, bulletSize: 42, visible: 3},
   captions: {left: 480, top: 954, width: 700, height: 84, size: 36, plate: false},
   promo: {left: 1210, top: 950, width: 650, height: 92, size: 30, inPanel: false},
   chip: null,
@@ -213,7 +213,7 @@ export const FramePromo: React.FC<{promo: PromoProps; geometry: FrameGeometry; f
         <div style={{position: 'absolute', top: 0, bottom: 0, left: `${shine}%`, width: '28%', background: 'linear-gradient(100deg, transparent, rgba(255,255,255,0.45), transparent)', transform: 'skewX(-12deg)'}} />
       </div>
       {offer ? (
-        <div style={{position: 'absolute', right: -Math.round(width * 0.14), bottom: Math.round(width * 0.1), width: Math.round(width * 0.62), height: Math.round(width * 0.62), borderRadius: '50%', background: red, border: `3px solid ${gold}`, color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', lineHeight: 1.02, fontWeight: 800, transform: `scale(${pulse})`, boxShadow: '0 6px 16px rgba(0,0,0,0.5)'}}>
+        <div style={{position: 'absolute', right: -Math.round(width * 0.03), bottom: Math.round(width * 0.1), width: Math.round(width * 0.58), height: Math.round(width * 0.58), borderRadius: '50%', background: red, border: `3px solid ${gold}`, color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', lineHeight: 1.02, fontWeight: 800, transform: `scale(${pulse})`, boxShadow: '0 6px 16px rgba(0,0,0,0.5)'}}>
           <span style={{fontSize: Math.round(width * 0.2)}}>{offer.off.split(' ')[0]}</span>
           <span style={{fontSize: Math.round(width * 0.13)}}>{offer.off.split(' ')[1] ?? ''}</span>
         </div>
@@ -252,7 +252,7 @@ export const FramePromo: React.FC<{promo: PromoProps; geometry: FrameGeometry; f
           {side ? (
             <div style={{position: 'absolute', left: side.left, top: side.top, width: side.width, height: side.height, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18, transform: `translateX(${slide}px)`}}>
               <div style={{marginLeft: -6, marginTop: 14}}>
-                <Cover width={232} tilt={-4} />
+                <Cover width={218} tilt={-4} />
               </div>
               {offer ? (
                 <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1.05, marginTop: 14, padding: '8px 12px 12px', borderRadius: 16, background: 'rgba(5,8,18,0.72)', border: `2px solid ${gold}`}}>
