@@ -30,4 +30,4 @@ def test_remotion_wiring():
     frame = (ROOT / "remotion/src/NewsFrame.tsx").read_text(encoding="utf-8")
     assert "story.frame === 'news'" in reel and "FramePromo" in reel and "FrameBackground" in reel
     assert "SharedOverlay" in reel and "framed ? null" in reel  # the logo is in the artwork: no second logo layer
-    assert "promo.offer" in frame and "FRAME_PORTRAIT" in frame and "FRAME_LANDSCAPE" in frame
+    assert "frame_lines" in frame and "FRAME_PORTRAIT" in frame and "FrameStory" in reel and "FRAME_LANDSCAPE" in frame

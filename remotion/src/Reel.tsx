@@ -15,7 +15,7 @@ import {
 import {Outro} from './bulletin/Outro';
 import {SceneCard} from './SceneCard';
 import {PromoTop} from './promo/PromoBanner';
-import {FrameBackground, FramePromo, FrameReveal, frameFor, framePalette} from './NewsFrame';
+import {FrameBackground, FramePromo, FrameStory, frameFor, framePalette} from './NewsFrame';
 import {SharedOverlay} from './SharedOverlay';
 import {getStudio} from './studios';
 import {getPalette, overMedia} from './theme';
@@ -107,28 +107,27 @@ export const Reel: React.FC<Story> = (story) => {
         );
       })}
 
-      {scenes.map((scene, i) => {
-        const len = Math.max(1, ends[i] - starts[i]);
-        const card = (
-          <SceneCard
-            headline={scene.headline}
-            description={scene.description}
-            palette={framed ? palette : scene.media ? overMedia(palette) : palette}
-            durationInFrames={Math.max(SCENE_EXIT_FRAMES + 1, len)}
-            index={i}
-            total={scenes.length}
-            motion={scene.motion}
-            box={framed ? geometry.box : undefined}
-            typeScale={framed ? geometry.scale : 1}
-          />
-        );
-        return (
-          <Sequence key={i} from={starts[i]} durationInFrames={len} layout="none">
-            {!framed && HEADLINE_MOTION_ENABLED ? <HeadlineMotion palette={scene.media ? overMedia(palette) : palette} words={story.words} startFrame={starts[i]} index={i} overMedia={Boolean(scene.media)} /> : null}
-            {framed ? <FrameReveal box={geometry.box} first={i === 0}>{card}</FrameReveal> : card}
-          </Sequence>
-        );
-      })}
+      {framed ? <FrameStory scenes={scenes} starts={starts} geometry={geometry} palette={palette} /> : null}
+
+      {framed
+        ? null
+        : scenes.map((scene, i) => {
+            const len = Math.max(1, ends[i] - starts[i]);
+            return (
+              <Sequence key={i} from={starts[i]} durationInFrames={len} layout="none">
+                {HEADLINE_MOTION_ENABLED ? <HeadlineMotion palette={scene.media ? overMedia(palette) : palette} words={story.words} startFrame={starts[i]} index={i} overMedia={Boolean(scene.media)} /> : null}
+                <SceneCard
+                  headline={scene.headline}
+                  description={scene.description}
+                  palette={scene.media ? overMedia(palette) : palette}
+                  durationInFrames={Math.max(SCENE_EXIT_FRAMES + 1, len)}
+                  index={i}
+                  total={scenes.length}
+                  motion={scene.motion}
+                />
+              </Sequence>
+            );
+          })}
 
       <Captions words={story.caption_words ?? story.words} palette={palette} rect={framed ? geometry.captions : undefined} />
 

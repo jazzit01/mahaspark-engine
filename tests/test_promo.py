@@ -104,3 +104,19 @@ def test_remotion_side_is_wired():
     for f in ("Reel.tsx", "bulletin/BulletinReel.tsx", "long/LongVideo.tsx"):
         assert "<Outro promo=" in (src / f).read_text(encoding="utf-8"), f
     assert "PromoCard" in (src / "bulletin/Outro.tsx").read_text(encoding="utf-8")
+
+
+def test_frame_lines_are_short_human_and_claim_free(on, monkeypatch):
+    import re
+
+    monkeypatch.delenv("PROMO_OFFER", raising=False)
+    monkeypatch.delenv("PROMO_OFFER_UNTIL", raising=False)
+    lines = promo.promo_props("x")["frame_lines"]
+    assert len(lines) == 4 and all(len(pair) == 2 for pair in lines)
+    for pair in lines:
+        for text in pair:
+            assert len(text) <= 46 and not re.search("[A-Za-z]", text)  # fits the strip / card at 30 px
+            assert not any(word in text for word in promo.BANNED_CLAIMS)
+    assert "₹४९" in " ".join(lines[2])
+    monkeypatch.setenv("PROMO_OFFER", "0")
+    assert "₹" not in " ".join(sum(promo.promo_props("x")["frame_lines"], []))

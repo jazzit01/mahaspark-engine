@@ -18,7 +18,7 @@ from config import get_env_value
 PRODUCT_NAME = "शतमार्ग"
 PRODUCT_TAGLINE = "१००+ कमाईचे मार्ग, एका पुस्तकात"
 PRODUCT_COVER = "promo/shatmarg-cover.jpg"  # under remotion/public
-CTA_LINE = "पुस्तकाची लिंक डिस्क्रिप्शनमध्ये"
+CTA_LINE = "पुस्तकाची लिंक बायो/डिस्क्रिप्शनमध्ये"  # the same video goes to YouTube (description) and Instagram (bio)
 CTA_LINE_BIO = "पुस्तकाची लिंक बायोमध्ये"
 # Launch offer (owner, Dec 2026): price after 90 % off the MRP, "for a limited period". Defaults can be overridden by the
 # repository variables PRODUCT_PRICE / PRODUCT_MRP. PROMO_OFFER=0 hides the offer; PROMO_OFFER_UNTIL=YYYY-MM-DD makes the
@@ -94,6 +94,19 @@ def offer_line() -> str:
     return f"💥 फक्त {o['price']} (मूळ किंमत {o['mrp']}) · {o['off']} · {o['note']}" if o else ""
 
 
+def frame_lines() -> list[list[str]]:
+    """Short human two-line messages for the framed look: what the book is, who it is for, the price. Edit freely (no income claims)."""
+    lines = [
+        [f"{PRODUCT_NAME}: नवं मराठी पुस्तक", "कमाईचे १००+ मार्ग, सोप्या भाषेत"],
+        ["गृहिणी, विद्यार्थी, नोकरदार, गावकरी", "प्रत्येकासाठी यात एक मार्ग आहे"],
+    ]
+    deal = offer()
+    if deal:
+        lines.append([f"फक्त {deal['price']}, {deal['mrp']} ऐवजी · {deal['off']}", deal["note"]])
+    lines.append(["पुस्तक हवंय? लिंक आहे", "बायो / डिस्क्रिप्शनमध्ये"])
+    return lines
+
+
 def enabled() -> bool:
     off = (get_env_value("PROMO_ENABLED", "1") or "1").strip().lower() in ("0", "false", "no", "off")
     return bool(product_url()) and not off
@@ -112,6 +125,7 @@ def promo_props(seed: str) -> dict | None:
         return None
     first, second = pick_hooks(seed)
     props = {"name": PRODUCT_NAME, "tagline": PRODUCT_TAGLINE, "hooks": [first, second], "cta": CTA_LINE, "cover": PRODUCT_COVER}
+    props["frame_lines"] = frame_lines()
     deal = offer()
     if deal:
         props["offer"] = deal

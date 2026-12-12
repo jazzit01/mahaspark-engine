@@ -10,38 +10,59 @@ import {PromoProps} from './promo/types';
  * on 16:9 the captions sit in the middle section of the red bar and the book strip in its right section.
  * Coordinates are in output pixels (1920x1080 and 1080x1920), measured from the artwork.
  */
+export type Rect = {left: number; top: number; width: number; height: number};
+
 export type FrameGeometry = {
   src: string;
-  /** Where scene cards go (inside the white panel, clear of the label tab). */
-  box: {left: number; top: number; right: number; bottom: number};
-  /** Type scale against the studio layout. */
-  scale: number;
-  captions: {left: number; top: number; width: number; height: number; size: number; plate: boolean};
-  /** Book strip (price + call to action). */
-  strip: {left: number; top: number; width: number; height: number; size: number};
-  /** Floating cover chip (top-right, in the dark area). */
-  chip: {right: number; top: number; height: number};
+  /** Where the story text goes (inside the white panel, clear of the label tab). */
+  /** The story area: the headline on top, the context lines stacked right under it. */
+  story: Rect & {headlineMaxH: number; bulletSize: number; visible: number};
+  captions: Rect & {size: number; plate: boolean};
+  /** Book promotion: landscape = the right section of the red bar (white text), portrait = a card inside the panel. */
+  promo: Rect & {size: number; inPanel: boolean};
+  /** Floating cover chip (landscape only: on a phone the top-right corner sits under the app buttons). */
+  chip: {right: number; top: number; height: number} | null;
 };
 
 export const FRAME_LANDSCAPE: FrameGeometry = {
   src: 'frames/news-landscape.jpg',
-  box: {left: 270, top: 215, right: 1920 - 1830, bottom: 1080 - 925},
-  scale: 0.8,
+  story: {left: 270, top: 215, width: 1560, height: 710, headlineMaxH: 400, bulletSize: 42, visible: 3},
   captions: {left: 480, top: 954, width: 700, height: 84, size: 36, plate: false},
-  strip: {left: 1210, top: 954, width: 650, height: 84, size: 34},
+  promo: {left: 1210, top: 950, width: 650, height: 92, size: 30, inPanel: false},
   chip: {right: 40, top: 8, height: 100},
 };
 
+// Portrait: everything stays inside the white panel and above y=1535 (the app's caption/username sit lower, the buttons on the right).
 export const FRAME_PORTRAIT: FrameGeometry = {
   src: 'frames/news-portrait.jpg',
-  box: {left: 215, top: 450, right: 1080 - 870, bottom: 1920 - 1540},
-  scale: 0.68,
-  captions: {left: 215, top: 1560, width: 650, height: 200, size: 44, plate: false},
-  strip: {left: 150, top: 1815, width: 780, height: 84, size: 34},
-  chip: {right: 40, top: 40, height: 170},
+  story: {left: 215, top: 425, width: 650, height: 865, headlineMaxH: 480, bulletSize: 38, visible: 3},
+  captions: {left: 215, top: 1300, width: 650, height: 105, size: 40, plate: false},
+  promo: {left: 215, top: 1418, width: 650, height: 112, size: 30, inPanel: true},
+  chip: null,
 };
 
 export const frameFor = (width: number, height: number): FrameGeometry => (width >= height ? FRAME_LANDSCAPE : FRAME_PORTRAIT);
+
+/** Largest headline size (px) that fits the rectangle, estimated from the character count (Marathi bold, about 0.43 em per character because matras take no width). */
+export const fitHeadline = (text: string, width: number, height: number, max = 150, min = 56): number => {
+  for (let size = max; size > min; size -= 4) {
+    const perLine = Math.max(4, Math.floor(width / (size * 0.43)));
+    const words = text.split(/\s+/);
+    let lines = 1;
+    let used = 0;
+    for (const w of words) {
+      const len = w.length;
+      if (used === 0) used = len;
+      else if (used + 1 + len <= perLine) used += 1 + len;
+      else {
+        lines += 1;
+        used = len;
+      }
+    }
+    if (lines * size * 1.2 <= height) return size;
+  }
+  return min;
+};
 
 /** Dark type on the white panel; red accent; captions on the white panel (portrait) or red bar (landscape). */
 export const framePalette = (base: Palette, landscape: boolean): Palette => ({
@@ -77,57 +98,113 @@ export const FrameBackground: React.FC<{geometry: FrameGeometry}> = ({geometry})
   );
 };
 
-/** Per-scene entrance: the content wipes in from the left under a thin red edge. Mount inside the scene's Sequence. */
-export const FrameReveal: React.FC<{children: React.ReactNode; box: FrameGeometry['box']; first: boolean}> = ({children, box, first}) => {
+const keyWordIndex = (words: string[]): number => {
+  const fig = words.findIndex((w) => /[0-9\u0966-\u096F]/.test(w));
+  if (fig >= 0) return fig;
+  let best = -1;
+  let len = 4;
+  words.forEach((w, i) => {
+    if (w.length > len) {
+      len = w.length;
+      best = i;
+    }
+  });
+  return best;
+};
+
+const fadeUp = (frame: number, start: number, dur = 14) => {
+  const t = interpolate(frame, [start, start + dur], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  return 1 - Math.pow(1 - t, 3);
+};
+
+type StoryScene = {headline: string; description: string};
+
+/**
+ * The whole panel in one piece: the big headline at the top (about half of the text area, from the first scene), then the
+ * context lines stacked one under another as each scene is reached (the last few stay), captions are drawn separately.
+ */
+export const FrameStory: React.FC<{scenes: StoryScene[]; starts: number[]; geometry: FrameGeometry; palette: Palette}> = ({scenes, starts, geometry, palette}) => {
   const frame = useCurrentFrame();
-  const t = interpolate(frame, [0, first ? 12 : 16], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const eased = 1 - Math.pow(1 - t, 3);
-  const {width} = useVideoConfig();
-  const edgeX = box.left + (width - box.left - box.right) * eased;
+  const headline = (scenes[0]?.headline ?? '').trim();
+  const {story: sb} = geometry;
+  const size = fitHeadline(headline, sb.width - 36, sb.headlineMaxH);
+  const words = headline.split(/\s+/);
+  const key = keyWordIndex(words);
+  const items = scenes
+    .map((s, i) => ({text: (s.description || s.headline || '').trim(), start: starts[i] ?? 0, i}))
+    .filter((it) => it.text && frame >= it.start);
+  const shown = items.slice(-sb.visible);
+  const current = shown.length ? shown[shown.length - 1].i : -1;
   return (
-    <AbsoluteFill style={{clipPath: `inset(0 ${100 - eased * 100}% 0 0)`}}>
-      {children}
-      {t < 1 ? <div style={{position: 'absolute', left: edgeX - 6, top: box.top, bottom: box.bottom, width: 6, background: '#D01218', boxShadow: '0 0 24px rgba(208,18,24,0.8)'}} /> : null}
+    <AbsoluteFill style={{fontFamily, pointerEvents: 'none'}}>
+      <div style={{position: 'absolute', left: sb.left, top: sb.top, width: sb.width, height: sb.height, display: 'flex', flexDirection: 'column', gap: Math.round(size * 0.3), overflow: 'hidden'}}>
+        <div style={{display: 'flex', gap: 22, alignItems: 'stretch'}}>
+          <div style={{width: 12, background: palette.accent, borderRadius: 6, transformOrigin: 'top', transform: `scaleY(${fadeUp(frame, 0, 16)})`}} />
+          <div style={{flex: 1, display: 'flex', flexWrap: 'wrap', columnGap: Math.round(size * 0.22), alignContent: 'flex-start'}}>
+            {words.map((w, i) => (
+              <span key={i} style={{fontSize: size, lineHeight: 1.18, fontWeight: 800, color: i === key ? palette.accent : palette.textPrimary, opacity: fadeUp(frame, 2 + i * 3), transform: `translateY(${(1 - fadeUp(frame, 2 + i * 3)) * 22}px)`, display: 'inline-block'}}>
+                {w}
+              </span>
+            ))}
+          </div>
+        </div>
+        <div style={{display: 'flex', flexDirection: 'column', gap: 10}}>
+          {shown.map((it) => {
+            const p = fadeUp(frame, it.start);
+            const active = it.i === current;
+            return (
+              <div key={it.i} style={{display: 'flex', gap: 16, alignItems: 'flex-start', padding: '8px 14px 10px', borderRadius: 12, background: active ? 'rgba(208,18,24,0.07)' : 'transparent', borderBottom: active ? 'none' : '2px dotted rgba(11,27,58,0.18)', opacity: p, transform: `translateX(${(1 - p) * -40}px)`}}>
+                <svg width={sb.bulletSize * 0.8} height={sb.bulletSize * 0.8} viewBox="0 0 24 24" style={{flexShrink: 0, marginTop: sb.bulletSize * 0.22}}>
+                  <path d="M8 4l8 8-8 8" fill="none" stroke={palette.accent} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <span style={{fontSize: sb.bulletSize, lineHeight: 1.32, fontWeight: active ? 700 : 600, color: active ? palette.textPrimary : palette.textSecondary}}>{it.text}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </AbsoluteFill>
   );
 };
 
-/** Book promotion in the frame: a floating cover chip in the dark corner and a strip with the price and the call to action. */
+/**
+ * The book promotion. Short, human lines (promo.frame_lines, two lines each) change every 4 s. Landscape: white text in the
+ * right section of the red bar plus a cover chip in the top-right dark corner. Portrait: a navy card with the cover INSIDE the
+ * white panel (the top-right and the bottom of a phone screen are covered by the app's own buttons and caption).
+ */
 export const FramePromo: React.FC<{promo: PromoProps; geometry: FrameGeometry; frames: number}> = ({promo, geometry, frames}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
+  const lines = promo.frame_lines && promo.frame_lines.length ? promo.frame_lines : [[promo.name, promo.tagline]];
   const appear = interpolate(frame, [fps, fps * 1.6], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   const endFade = interpolate(frame, [frames - 12, frames], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   const o = appear * endFade;
-  const float = Math.sin(frame / 22) * 4;
-  const {chip, strip} = geometry;
-  // The strip alternates every 4 s: the price, then the call to action.
-  const phase = Math.floor(frame / (fps * 4)) % 2;
-  const swap = interpolate(frame % (fps * 4), [0, 8, fps * 4 - 8, fps * 4], [0, 1, 1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const offer = promo.offer;
+  const period = fps * 4;
+  const idx = Math.floor(frame / period) % lines.length;
+  const swap = interpolate(frame % period, [0, 8, period - 8, period], [0, 1, 1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   const gold = '#FFD66B';
-  const bob = Math.sin(frame / 5) * 3;
+  const {promo: pb, chip} = geometry;
+  const [l1, l2] = lines[idx];
+  const float = Math.sin(frame / 22) * 4;
+  const text = (
+    <div style={{display: 'flex', flexDirection: 'column', gap: 2, opacity: swap, minWidth: 0}}>
+      <span style={{color: gold, fontWeight: 800, fontSize: pb.size + 2, lineHeight: 1.2}}>{l1}</span>
+      <span style={{color: '#FFFFFF', fontWeight: 700, fontSize: pb.size, lineHeight: 1.2}}>{l2}</span>
+    </div>
+  );
   return (
     <AbsoluteFill style={{pointerEvents: 'none', fontFamily, opacity: o}}>
-      <Img src={staticFile(promo.cover)} style={{position: 'absolute', right: chip.right, top: chip.top + float, height: chip.height, borderRadius: 6, border: `3px solid ${gold}`, boxShadow: '0 10px 30px rgba(0,0,0,0.6)', transform: 'rotate(3deg)'}} />
-      <div style={{position: 'absolute', left: strip.left, top: strip.top, width: strip.width, height: strip.height, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16, opacity: swap, color: '#FFFFFF', fontWeight: 800, fontSize: strip.size, whiteSpace: 'nowrap'}}>
-        {phase === 0 && offer ? (
-          <>
-            <span style={{color: gold}}>{promo.name}</span>
-            <span style={{textDecoration: 'line-through', opacity: 0.7, fontWeight: 700}}>{offer.mrp}</span>
-            <span style={{background: gold, color: '#1a1204', padding: '0 14px 4px', borderRadius: 10, fontSize: strip.size + 8}}>{offer.price}</span>
-            <span>{offer.off}</span>
-          </>
-        ) : (
-          <>
-            <span style={{color: gold}}>{promo.name}</span>
-            <span style={{fontWeight: 700}}>{offer ? offer.note : promo.cta}</span>
-            <svg width={strip.size} height={strip.size} viewBox="0 0 24 24" style={{transform: `translateY(${bob}px)`}}>
-              <path d="M5 8l7 7 7-7" fill="none" stroke={gold} strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </>
-        )}
-      </div>
+      {pb.inPanel ? (
+        <div style={{position: 'absolute', left: pb.left, top: pb.top, width: pb.width, height: pb.height, borderRadius: 18, background: '#0B1B3A', border: `3px solid ${gold}`, display: 'flex', alignItems: 'center', gap: 18, padding: '0 16px', boxSizing: 'border-box'}}>
+          <Img src={staticFile(promo.cover)} style={{height: pb.height - 22, borderRadius: 5, boxShadow: '0 6px 16px rgba(0,0,0,0.5)', transform: 'rotate(-3deg)'}} />
+          {text}
+        </div>
+      ) : (
+        <>
+          {chip ? <Img src={staticFile(promo.cover)} style={{position: 'absolute', right: chip.right, top: chip.top + float, height: chip.height, borderRadius: 6, border: `3px solid ${gold}`, boxShadow: '0 10px 30px rgba(0,0,0,0.6)', transform: 'rotate(3deg)'}} /> : null}
+          <div style={{position: 'absolute', left: pb.left, top: pb.top, width: pb.width, height: pb.height, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>{text}</div>
+        </>
+      )}
     </AbsoluteFill>
   );
 };
