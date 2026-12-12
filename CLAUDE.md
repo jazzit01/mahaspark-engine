@@ -450,3 +450,9 @@ Workflow `quiz.yml` step `stems` (same `file` input as produce; no upload, no Te
 - Landscape frame: the free left column (`FrameGeometry.side`, x 12-258) holds a big floating book cover (212 px wide, slight tilt, light shine every 3.5 s) with a pulsing red "९०% सूट" sticker on its lower corner and, under it, a price block (struck ₹४९०, large gold ₹४९/-, "मर्यादित काळासाठी"). The top-right chip is gone in landscape. Portrait: the navy card in the panel is 185 px tall with a 148 px cover that breaks out of its top edge and the same sticker; the story area was shortened (2 visible context lines) so the card ends above y=1530.
 - Offer wording is fixed by the owner: "मर्यादित काळासाठी ऑफर:" / "₹४९० फक्त ₹४९/- (९०% सूट)"; `FramePromo` draws ₹४९० struck through and ₹४९/- in a gold chip when the line contains the MRP. `promo.offer_line()` (descriptions) uses the same words. `frame_lines()` now has 5 pairs (pain-point hook, what/who, the offer, "ऑफर संपण्याआधी पुस्तक मिळवा", "आज ठरवा, उद्या सुरू करा"); with the offer off, the urgency/offer lines disappear (no fake scarcity).
 - Not verified here (no real render): the animation. A static mock of both orientations with the app safe zones fitted.
+
+### Frame fixes: headline clip, bigger animated cover
+
+- Headline top was clipped (Devanagari top matras + slide-up inside an `overflow: hidden` box with line-height 1.18): the headline box now starts 24 px higher with 24 px padding, line-height 1.3, and `fitHeadline` assumes 1.36 per line. Same in the bulletin item.
+- Cover: portrait 190 px (breaks out of the card top, story area shortened to 735 px, captions moved to y 1168 so the cover never covers them), landscape 232 px. It pops in with a small overshoot, sways slightly and has a pulsing gold glow. `frame_lines()` entries may be one line; the "who it is for" line is now one line: "शतमार्ग: प्रत्येकासाठी यात एक मार्ग आहे".
+- Not verified here (no real render): the animation.

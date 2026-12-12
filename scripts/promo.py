@@ -102,7 +102,7 @@ def frame_lines() -> list[list[str]]:
     deal = offer()
     lines = [
         ["पगार पुरत नाही? मग हे वाचा", "कमाईचे १००+ मार्ग एकाच पुस्तकात"],
-        [f"{PRODUCT_NAME}: नवं मराठी पुस्तक", "प्रत्येकासाठी यात एक मार्ग आहे"],
+        [f"{PRODUCT_NAME}: प्रत्येकासाठी यात एक मार्ग आहे"],
     ]
     if deal:
         lines.append(["मर्यादित काळासाठी ऑफर:", f"{deal['mrp']} फक्त {deal['price']}/- ({deal['off']})"])

@@ -38,9 +38,9 @@ export const FRAME_LANDSCAPE: FrameGeometry = {
 // Portrait: everything stays inside the white panel and above y=1535 (the app's caption/username sit lower, the buttons on the right).
 export const FRAME_PORTRAIT: FrameGeometry = {
   src: 'frames/news-portrait.jpg',
-  story: {left: 215, top: 425, width: 650, height: 795, headlineMaxH: 450, bulletSize: 38, visible: 2},
-  captions: {left: 215, top: 1228, width: 650, height: 92, size: 40, plate: false},
-  promo: {left: 215, top: 1345, width: 650, height: 185, size: 32, inPanel: true},
+  story: {left: 215, top: 425, width: 650, height: 735, headlineMaxH: 430, bulletSize: 38, visible: 2},
+  captions: {left: 215, top: 1168, width: 650, height: 92, size: 40, plate: false},
+  promo: {left: 215, top: 1335, width: 650, height: 195, size: 30, inPanel: true},
   chip: null,
   side: null,
 };
@@ -69,7 +69,7 @@ export const fitHeadline = (text: string, width: number, height: number, max = 1
         used = len;
       }
     }
-    if (lines * size * 1.2 <= height) return size;
+    if (lines * size * 1.36 <= height) return size;
   }
   return min;
 };
@@ -147,12 +147,12 @@ export const FrameStory: React.FC<{scenes: StoryScene[]; starts: number[]; geome
   const current = shown.length ? shown[shown.length - 1].i : -1;
   return (
     <AbsoluteFill style={{fontFamily, pointerEvents: 'none'}}>
-      <div style={{position: 'absolute', left: sb.left, top: sb.top, width: sb.width, height: sb.height, display: 'flex', flexDirection: 'column', gap: Math.round(size * 0.3), overflow: 'hidden'}}>
+      <div style={{position: 'absolute', left: sb.left, top: sb.top - 24, width: sb.width, height: sb.height + 24, paddingTop: 24, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: Math.round(size * 0.3), overflow: 'hidden'}}>
         <div style={{display: 'flex', gap: 22, alignItems: 'stretch'}}>
           <div style={{width: 12, background: palette.accent, borderRadius: 6, transformOrigin: 'top', transform: `scaleY(${fadeUp(frame, 0, 16)})`}} />
           <div style={{flex: 1, display: 'flex', flexWrap: 'wrap', columnGap: Math.round(size * 0.22), alignContent: 'flex-start'}}>
             {words.map((w, i) => (
-              <span key={i} style={{fontSize: size, lineHeight: 1.18, fontWeight: 800, color: i === key ? palette.accent : palette.textPrimary, opacity: fadeUp(frame, 2 + i * 3), transform: `translateY(${(1 - fadeUp(frame, 2 + i * 3)) * 22}px)`, display: 'inline-block'}}>
+              <span key={i} style={{fontSize: size, lineHeight: 1.3, fontWeight: 800, color: i === key ? palette.accent : palette.textPrimary, opacity: fadeUp(frame, 2 + i * 3), transform: `translateY(${(1 - fadeUp(frame, 2 + i * 3)) * 22}px)`, display: 'inline-block'}}>
                 {w}
               </span>
             ))}
@@ -196,7 +196,7 @@ export const FramePromo: React.FC<{promo: PromoProps; geometry: FrameGeometry; f
   const gold = '#FFD66B';
   const red = '#E11D24';
   const {promo: pb, side} = geometry;
-  const [l1, l2] = lines[idx];
+  const [l1, l2 = ''] = lines[idx];
   const offer = promo.offer;
   const isOfferLine = Boolean(offer && l2.includes(offer.mrp));
   const float = Math.sin(frame / 22) * 5;
@@ -204,8 +204,10 @@ export const FramePromo: React.FC<{promo: PromoProps; geometry: FrameGeometry; f
   const shine = ((frame % (fps * 3.5)) / (fps * 3.5)) * 240 - 60; // a light band crossing the cover every 3.5 s
   const slide = interpolate(frame, [fps * 0.6, fps * 1.5], [-60, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
 
+  const popT = interpolate(frame, [fps * 0.6, fps * 1.3], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const pop = popT < 1 ? 0.55 + 0.45 * popT + Math.sin(popT * Math.PI) * 0.18 : 1; // grows in with a small overshoot
   const Cover: React.FC<{width: number; tilt: number}> = ({width, tilt}) => (
-    <div style={{position: 'relative', width, height: Math.round(width * 1.415), transform: `rotate(${tilt}deg) translateY(${float}px)`, filter: 'drop-shadow(0 14px 22px rgba(0,0,0,0.55))'}}>
+    <div style={{position: 'relative', width, height: Math.round(width * 1.415), transform: `rotate(${tilt + Math.sin(frame / 26) * 2.2}deg) translateY(${float}px) scale(${pop})`, filter: `drop-shadow(0 0 ${14 + Math.sin(frame / 12) * 8}px rgba(255,214,107,0.65)) drop-shadow(0 16px 24px rgba(0,0,0,0.6))`}}>
       <div style={{position: 'absolute', inset: 0, borderRadius: 8, overflow: 'hidden', border: `3px solid ${gold}`}}>
         <Img src={staticFile(promo.cover)} style={{width: '100%', height: '100%', objectFit: 'cover'}} />
         <div style={{position: 'absolute', top: 0, bottom: 0, left: `${shine}%`, width: '28%', background: 'linear-gradient(100deg, transparent, rgba(255,255,255,0.45), transparent)', transform: 'skewX(-12deg)'}} />
@@ -232,7 +234,7 @@ export const FramePromo: React.FC<{promo: PromoProps; geometry: FrameGeometry; f
   const text = (size: number) => (
     <div style={{display: 'flex', flexDirection: 'column', gap: 4, opacity: swap, minWidth: 0}}>
       <span style={{color: gold, fontWeight: 800, fontSize: size + 2, lineHeight: 1.2}}>{l1}</span>
-      {isOfferLine ? offerLine(size) : <span style={{color: '#FFFFFF', fontWeight: 700, fontSize: size, lineHeight: 1.2}}>{l2}</span>}
+      {isOfferLine ? offerLine(size) : !l2 ? null : <span style={{color: '#FFFFFF', fontWeight: 700, fontSize: size, lineHeight: 1.2}}>{l2}</span>}
     </div>
   );
 
@@ -240,8 +242,8 @@ export const FramePromo: React.FC<{promo: PromoProps; geometry: FrameGeometry; f
     <AbsoluteFill style={{pointerEvents: 'none', fontFamily, opacity: o}}>
       {pb.inPanel ? (
         <div style={{position: 'absolute', left: pb.left, top: pb.top, width: pb.width, height: pb.height, borderRadius: 20, background: 'linear-gradient(135deg, #0B1B3A, #14305F)', border: `3px solid ${gold}`, boxShadow: '0 10px 28px rgba(11,27,58,0.35)', display: 'flex', alignItems: 'center', gap: 22, padding: '0 18px 0 26px', boxSizing: 'border-box'}}>
-          <div style={{marginTop: -58, marginLeft: 4, marginRight: 14, flexShrink: 0}}>
-            <Cover width={148} tilt={-4} />
+          <div style={{marginTop: -78, marginLeft: 0, marginRight: 14, flexShrink: 0}}>
+            <Cover width={190} tilt={-5} />
           </div>
           <div style={{flex: 1, minWidth: 0}}>{text(pb.size)}</div>
         </div>
@@ -250,7 +252,7 @@ export const FramePromo: React.FC<{promo: PromoProps; geometry: FrameGeometry; f
           {side ? (
             <div style={{position: 'absolute', left: side.left, top: side.top, width: side.width, height: side.height, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18, transform: `translateX(${slide}px)`}}>
               <div style={{marginLeft: -6, marginTop: 14}}>
-                <Cover width={212} tilt={-4} />
+                <Cover width={232} tilt={-4} />
               </div>
               {offer ? (
                 <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1.05, marginTop: 14, padding: '8px 12px 12px', borderRadius: 16, background: 'rgba(5,8,18,0.72)', border: `2px solid ${gold}`}}>
@@ -283,12 +285,12 @@ export const FrameBulletinItem: React.FC<{item: BulletinFrameItem; geometry: Fra
   const wipe = interpolate(frame, [0, 14], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   return (
     <AbsoluteFill style={{fontFamily, pointerEvents: 'none'}}>
-      <div style={{position: 'absolute', left: sb.left, top: sb.top, width: textW, height: sb.height, display: 'flex', flexDirection: 'column', gap: Math.round(size * 0.3), overflow: 'hidden'}}>
+      <div style={{position: 'absolute', left: sb.left, top: sb.top - 24, width: textW, height: sb.height + 24, paddingTop: 24, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: Math.round(size * 0.3), overflow: 'hidden'}}>
         <div style={{display: 'flex', gap: 22, alignItems: 'stretch'}}>
           <div style={{width: 12, background: palette.accent, borderRadius: 6, transformOrigin: 'top', transform: `scaleY(${fadeUp(frame, 0, 16)})`}} />
           <div style={{flex: 1, display: 'flex', flexWrap: 'wrap', columnGap: Math.round(size * 0.22), alignContent: 'flex-start'}}>
             {words.map((w, i) => (
-              <span key={i} style={{fontSize: size, lineHeight: 1.18, fontWeight: 800, color: i === key ? palette.accent : palette.textPrimary, opacity: fadeUp(frame, 2 + i * 3), transform: `translateY(${(1 - fadeUp(frame, 2 + i * 3)) * 22}px)`, display: 'inline-block'}}>
+              <span key={i} style={{fontSize: size, lineHeight: 1.3, fontWeight: 800, color: i === key ? palette.accent : palette.textPrimary, opacity: fadeUp(frame, 2 + i * 3), transform: `translateY(${(1 - fadeUp(frame, 2 + i * 3)) * 22}px)`, display: 'inline-block'}}>
                 {w}
               </span>
             ))}
