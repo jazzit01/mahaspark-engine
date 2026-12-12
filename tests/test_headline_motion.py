@@ -7,7 +7,7 @@ SRC = ROOT / "remotion/src"
 def test_headline_motion_sits_behind_each_scene_card():
     reel = (SRC / "Reel.tsx").read_text(encoding="utf-8")
     assert "<HeadlineMotion" in reel
-    assert reel.index("<HeadlineMotion") < reel.index("{framed ? <FrameReveal")  # behind the text (the card element is built just above), inside the same scene Sequence
+    assert reel.index("<HeadlineMotion") < reel.index("<SceneCard")  # behind the text, inside the same scene Sequence
     assert "startFrame={starts[i]}" in reel and "words={story.words}" in reel
 
 
