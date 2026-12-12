@@ -85,8 +85,28 @@ def check_telegram() -> bool:
     return line(True, "Telegram bot", "@" + resp.json()["result"].get("username", "?"))
 
 
+def check_facebook() -> bool:
+    """A Page access token answers /me with the PAGE itself; a user token answers with a person (that cannot post Reels)."""
+    page_id = get_env_value("FACEBOOK_PAGE_ID").strip()
+    token = get_env_value("FACEBOOK_PAGE_ACCESS_TOKEN").strip()
+    if not page_id or not token:
+        return line(True, "Facebook Page", "not set up (skipped)")
+    try:
+        me = requests.get("https://graph.facebook.com/v21.0/me", params={"fields": "id,name", "access_token": token}, timeout=20).json()
+    except Exception as exc:  # noqa: BLE001
+        return line(False, "Facebook Page", f"could not reach Facebook: {exc}")
+    if "error" in me:
+        text = str(me["error"].get("message", me["error"]))[:160]
+        return line(False, "Facebook Page", text + " -> the token is expired or wrong; make a new Page access token.")
+    if str(me.get("id")) != page_id:
+        return line(False, "Facebook Page", f"the token belongs to '{me.get('name')}' ({me.get('id')}), not to the Page {page_id}. "
+                    "This is a USER token. In Graph API Explorer call GET /me/accounts and use the access_token of your Page.")
+    return line(True, "Facebook Page", f"Page token for '{me.get('name')}'. If posting still says (#200): the person who made the token needs FULL control of the Page "
+                "and the token needs pages_manage_posts + publish_video + pages_read_engagement + pages_show_list.")
+
+
 def main() -> int:
-    results = [check_gemini(), check_telegram(), check_sheet(), check_youtube()]
+    results = [check_gemini(), check_telegram(), check_sheet(), check_youtube(), check_facebook()]
     print("\nAll good." if all(results) else "\nFix the PROBLEM lines above, then run this check again.")
     return 0 if all(results) else 1
 

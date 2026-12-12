@@ -97,3 +97,8 @@ def test_pipeline_note_skips_wide_videos_and_never_raises(monkeypatch):
     assert pipeline.post_reel_to_facebook({"duration_seconds": 60}) == ""  # 16:9 is not a Facebook Reel
     monkeypatch.setattr(pipeline.publish_facebook, "post_reel_to_facebook", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom")))
     assert pipeline.post_reel_to_facebook({"format": "portrait", "social_caption": "x"}).startswith(" - Facebook: FAIL boom")
+
+
+def test_permission_error_names_the_fix():
+    text = fb._error_text({"error": {"code": 200, "message": "(#200) Subject does not have permission to post videos on this target"}})
+    assert "PAGE access token" in text and "publish_video" in text
