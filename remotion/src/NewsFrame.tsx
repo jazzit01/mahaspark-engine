@@ -38,9 +38,9 @@ export const FRAME_LANDSCAPE: FrameGeometry = {
 // Portrait: everything stays inside the white panel and above y=1535 (the app's caption/username sit lower, the buttons on the right).
 export const FRAME_PORTRAIT: FrameGeometry = {
   src: 'frames/news-portrait.jpg',
-  story: {left: 215, top: 425, width: 650, height: 735, headlineMaxH: 430, bulletSize: 38, visible: 2},
-  captions: {left: 215, top: 1168, width: 650, height: 92, size: 40, plate: false},
-  promo: {left: 215, top: 1335, width: 650, height: 195, size: 30, inPanel: true},
+  story: {left: 215, top: 425, width: 650, height: 789, headlineMaxH: 450, bulletSize: 38, visible: 2},
+  captions: {left: 215, top: 1214, width: 650, height: 82, size: 40, plate: false},
+  promo: {left: 215, top: 1372, width: 650, height: 178, size: 30, inPanel: true},
   chip: null,
   side: null,
 };
@@ -242,8 +242,8 @@ export const FramePromo: React.FC<{promo: PromoProps; geometry: FrameGeometry; f
     <AbsoluteFill style={{pointerEvents: 'none', fontFamily, opacity: o}}>
       {pb.inPanel ? (
         <div style={{position: 'absolute', left: pb.left, top: pb.top, width: pb.width, height: pb.height, borderRadius: 20, background: 'linear-gradient(135deg, #0B1B3A, #14305F)', border: `3px solid ${gold}`, boxShadow: '0 10px 28px rgba(11,27,58,0.35)', display: 'flex', alignItems: 'center', gap: 22, padding: '0 18px 0 26px', boxSizing: 'border-box'}}>
-          <div style={{marginTop: -78, marginLeft: 0, marginRight: 14, flexShrink: 0}}>
-            <Cover width={190} tilt={-5} />
+          <div style={{marginTop: -66, marginLeft: 0, marginRight: 14, flexShrink: 0}}>
+            <Cover width={180} tilt={-5} />
           </div>
           <div style={{flex: 1, minWidth: 0}}>{text(pb.size)}</div>
         </div>
