@@ -456,3 +456,9 @@ Workflow `quiz.yml` step `stems` (same `file` input as produce; no upload, no Te
 - Headline top was clipped (Devanagari top matras + slide-up inside an `overflow: hidden` box with line-height 1.18): the headline box now starts 24 px higher with 24 px padding, line-height 1.3, and `fitHeadline` assumes 1.36 per line. Same in the bulletin item.
 - Cover: portrait 180 px (breaks out of the card top, news area keeps its size (headline max 450, story 425-1214), captions at y 1214-1296, the card sits lower (y 1372-1550) so the 180 px cover never covers the captions), landscape 232 px. It pops in with a small overshoot, sways slightly and has a pulsing gold glow. `frame_lines()` entries may be one line; the "who it is for" line is now one line: "शतमार्ग: प्रत्येकासाठी यात एक मार्ग आहे".
 - Not verified here (no real render): the animation.
+
+### Portrait layout v4 (owner feedback on real Instagram), cover frame
+
+- Real phone check: Instagram's bottom UI (account row) starts at about y 1710 of the 1920 px video, so the book card now sits at y 1520-1695, just above the bottom of the white panel; the captions have their own 172 px area (y 1268-1440, three lines at 40 px, line-height 1.32 so Devanagari matras are not clipped; they were clipped at 82 px); the news area is 425-1268. The cover (180 px) pokes above the card to about y 1446, below the captions.
+- Instagram cover frame: container field `thumb_offset` (`publish_instagram.thumb_offset_ms`, default 2000 ms, env `INSTAGRAM_THUMB_OFFSET_MS`), because the framed video is empty at 0 s and the profile grid showed blank tiles. Not set for Facebook/YouTube/Telegram (their covers are chosen differently).
+- Not verified here (no real render): the layout on a phone.

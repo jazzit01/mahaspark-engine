@@ -38,9 +38,9 @@ export const FRAME_LANDSCAPE: FrameGeometry = {
 // Portrait: everything stays inside the white panel and above y=1535 (the app's caption/username sit lower, the buttons on the right).
 export const FRAME_PORTRAIT: FrameGeometry = {
   src: 'frames/news-portrait.jpg',
-  story: {left: 215, top: 425, width: 650, height: 789, headlineMaxH: 450, bulletSize: 38, visible: 2},
-  captions: {left: 215, top: 1214, width: 650, height: 82, size: 40, plate: false},
-  promo: {left: 215, top: 1372, width: 650, height: 178, size: 30, inPanel: true},
+  story: {left: 215, top: 425, width: 650, height: 840, headlineMaxH: 450, bulletSize: 38, visible: 2},
+  captions: {left: 215, top: 1268, width: 650, height: 172, size: 40, plate: false},
+  promo: {left: 215, top: 1520, width: 650, height: 175, size: 30, inPanel: true},
   chip: null,
   side: null,
 };

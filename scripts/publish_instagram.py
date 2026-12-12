@@ -21,6 +21,15 @@ POLL_ATTEMPTS = 24
 POLL_SECONDS = 5
 
 
+def thumb_offset_ms() -> int:
+    """Where in the video Instagram takes the cover frame. The framed videos are empty at 0 s (the headline animates in), so the
+    default 2000 ms shows the headline and the first context line. INSTAGRAM_THUMB_OFFSET_MS overrides it."""
+    try:
+        return max(0, int(os.environ.get("INSTAGRAM_THUMB_OFFSET_MS", "2000")))
+    except ValueError:
+        return 2000
+
+
 def instagram_enabled() -> bool:
     """Opt-in: anything other than the exact value 'true' keeps Instagram off."""
     return os.getenv("ENABLE_INSTAGRAM", "").strip().lower() == "true"
@@ -76,7 +85,7 @@ def post_reel_to_instagram(local_video_path: str, caption_text: str, sleep=time.
     init = _json(requests.post(
         f"{BASE_URL}/{user_id}/media",
         data={"media_type": "REELS", "upload_type": "resumable", "caption": caption_text,
-              "share_to_feed": "true", "access_token": token},
+              "share_to_feed": "true", "thumb_offset": str(thumb_offset_ms()), "access_token": token},
         timeout=30,
     ))
     if "id" not in init:
