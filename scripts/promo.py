@@ -91,19 +91,25 @@ def offer() -> dict | None:
 
 def offer_line() -> str:
     o = offer()
-    return f"💥 फक्त {o['price']} (मूळ किंमत {o['mrp']}) · {o['off']} · {o['note']}" if o else ""
+    return f"💥 {o['note']} ऑफर: {o['mrp']} फक्त {o['price']}/- ({o['off']})" if o else ""
 
 
 def frame_lines() -> list[list[str]]:
-    """Short human two-line messages for the framed look: what the book is, who it is for, the price. Edit freely (no income claims)."""
-    lines = [
-        [f"{PRODUCT_NAME}: नवं मराठी पुस्तक", "कमाईचे १००+ मार्ग, सोप्या भाषेत"],
-        ["गृहिणी, विद्यार्थी, नोकरदार, गावकरी", "प्रत्येकासाठी यात एक मार्ग आहे"],
-    ]
+    """Short human two-line messages for the framed look: a hook, what the book is, who it is for, the offer, FOMO, a nudge.
+
+    Edit freely, but no income promises (BANNED_CLAIMS) and no scarcity that is not true: the "limited period" lines exist only
+    while the offer is on (PROMO_OFFER / PROMO_OFFER_UNTIL)."""
     deal = offer()
+    lines = [
+        ["पगार पुरत नाही? मग हे वाचा", "कमाईचे १००+ मार्ग एकाच पुस्तकात"],
+        [f"{PRODUCT_NAME}: नवं मराठी पुस्तक", "प्रत्येकासाठी यात एक मार्ग आहे"],
+    ]
     if deal:
-        lines.append([f"फक्त {deal['price']}, {deal['mrp']} ऐवजी · {deal['off']}", deal["note"]])
-    lines.append(["पुस्तक हवंय? लिंक आहे", "बायो / डिस्क्रिप्शनमध्ये"])
+        lines.append(["मर्यादित काळासाठी ऑफर:", f"{deal['mrp']} फक्त {deal['price']}/- ({deal['off']})"])
+        lines.append(["ऑफर संपण्याआधी पुस्तक मिळवा", "लिंक बायो / डिस्क्रिप्शनमध्ये"])
+    else:
+        lines.append(["पुस्तक हवंय? लिंक आहे", "बायो / डिस्क्रिप्शनमध्ये"])
+    lines.append(["आज ठरवा, उद्या सुरू करा", "तुमचा पहिला मार्ग यातच आहे"])
     return lines
 
 
