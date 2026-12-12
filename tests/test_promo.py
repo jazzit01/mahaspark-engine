@@ -112,11 +112,12 @@ def test_frame_lines_are_short_human_and_claim_free(on, monkeypatch):
     monkeypatch.delenv("PROMO_OFFER", raising=False)
     monkeypatch.delenv("PROMO_OFFER_UNTIL", raising=False)
     lines = promo.promo_props("x")["frame_lines"]
-    assert len(lines) == 5 and all(len(pair) == 2 for pair in lines)
+    assert len(lines) == 5 and all(len(pair) in (1, 2) for pair in lines)
     for pair in lines:
         for text in pair:
             assert len(text) <= 46 and not re.search("[A-Za-z]", text)  # fits the strip / card at 30 px
             assert not any(word in text for word in promo.BANNED_CLAIMS)
+    assert lines[1] == ["शतमार्ग: प्रत्येकासाठी यात एक मार्ग आहे"]
     assert lines[2] == ["मर्यादित काळासाठी ऑफर:", "₹४९० फक्त ₹४९/- (९०% सूट)"]
     assert "फक्त ₹४९" in promo.offer_line()
     monkeypatch.setenv("PROMO_OFFER", "0")
