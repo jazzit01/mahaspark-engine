@@ -22,6 +22,8 @@ export type FrameGeometry = {
   promo: Rect & {size: number; inPanel: boolean};
   /** Floating cover chip (landscape only: on a phone the top-right corner sits under the app buttons). */
   chip: {right: number; top: number; height: number} | null;
+  /** Landscape: the free column left of the white panel, used for a big book cover with the price (null on portrait). */
+  side: Rect | null;
 };
 
 export const FRAME_LANDSCAPE: FrameGeometry = {
@@ -29,16 +31,18 @@ export const FRAME_LANDSCAPE: FrameGeometry = {
   story: {left: 270, top: 215, width: 1560, height: 710, headlineMaxH: 400, bulletSize: 42, visible: 3},
   captions: {left: 480, top: 954, width: 700, height: 84, size: 36, plate: false},
   promo: {left: 1210, top: 950, width: 650, height: 92, size: 30, inPanel: false},
-  chip: {right: 40, top: 8, height: 100},
+  chip: null,
+  side: {left: 12, top: 235, width: 246, height: 560},
 };
 
 // Portrait: everything stays inside the white panel and above y=1535 (the app's caption/username sit lower, the buttons on the right).
 export const FRAME_PORTRAIT: FrameGeometry = {
   src: 'frames/news-portrait.jpg',
-  story: {left: 215, top: 425, width: 650, height: 865, headlineMaxH: 480, bulletSize: 38, visible: 3},
-  captions: {left: 215, top: 1300, width: 650, height: 105, size: 40, plate: false},
-  promo: {left: 215, top: 1418, width: 650, height: 112, size: 30, inPanel: true},
+  story: {left: 215, top: 425, width: 650, height: 795, headlineMaxH: 450, bulletSize: 38, visible: 2},
+  captions: {left: 215, top: 1228, width: 650, height: 92, size: 40, plate: false},
+  promo: {left: 215, top: 1345, width: 650, height: 185, size: 32, inPanel: true},
   chip: null,
+  side: null,
 };
 
 /** Accent colour of each frame variant (the artwork is recoloured by scripts/make_frame_variants.py). */
@@ -174,41 +178,90 @@ export const FrameStory: React.FC<{scenes: StoryScene[]; starts: number[]; geome
 };
 
 /**
- * The book promotion. Short, human lines (promo.frame_lines, two lines each) change every 4 s. Landscape: white text in the
- * right section of the red bar plus a cover chip in the top-right dark corner. Portrait: a navy card with the cover INSIDE the
- * white panel (the top-right and the bottom of a phone screen are covered by the app's own buttons and caption).
+ * The book promotion, designed to be noticed. Landscape: a BIG cover (with a "९०% सूट" sticker and the price under it) in the free
+ * column left of the white panel, plus short human lines in the red bar. Portrait: a navy card INSIDE the white panel (the corners
+ * and the bottom of a phone screen are covered by the app) with a large cover that breaks out of the card's top edge.
+ * Lines (promo.frame_lines) rotate every 4 s; the offer line is drawn with a struck-through old price and a gold price chip.
  */
 export const FramePromo: React.FC<{promo: PromoProps; geometry: FrameGeometry; frames: number}> = ({promo, geometry, frames}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const lines = promo.frame_lines && promo.frame_lines.length ? promo.frame_lines : [[promo.name, promo.tagline]];
-  const appear = interpolate(frame, [fps, fps * 1.6], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const appear = interpolate(frame, [fps * 0.6, fps * 1.4], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   const endFade = interpolate(frame, [frames - 12, frames], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   const o = appear * endFade;
   const period = fps * 4;
   const idx = Math.floor(frame / period) % lines.length;
   const swap = interpolate(frame % period, [0, 8, period - 8, period], [0, 1, 1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   const gold = '#FFD66B';
-  const {promo: pb, chip} = geometry;
+  const red = '#E11D24';
+  const {promo: pb, side} = geometry;
   const [l1, l2] = lines[idx];
-  const float = Math.sin(frame / 22) * 4;
-  const text = (
-    <div style={{display: 'flex', flexDirection: 'column', gap: 2, opacity: swap, minWidth: 0}}>
-      <span style={{color: gold, fontWeight: 800, fontSize: pb.size + 2, lineHeight: 1.2}}>{l1}</span>
-      <span style={{color: '#FFFFFF', fontWeight: 700, fontSize: pb.size, lineHeight: 1.2}}>{l2}</span>
+  const offer = promo.offer;
+  const isOfferLine = Boolean(offer && l2.includes(offer.mrp));
+  const float = Math.sin(frame / 22) * 5;
+  const pulse = 1 + Math.sin(frame / 7) * 0.05;
+  const shine = ((frame % (fps * 3.5)) / (fps * 3.5)) * 240 - 60; // a light band crossing the cover every 3.5 s
+  const slide = interpolate(frame, [fps * 0.6, fps * 1.5], [-60, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+
+  const Cover: React.FC<{width: number; tilt: number}> = ({width, tilt}) => (
+    <div style={{position: 'relative', width, height: Math.round(width * 1.415), transform: `rotate(${tilt}deg) translateY(${float}px)`, filter: 'drop-shadow(0 14px 22px rgba(0,0,0,0.55))'}}>
+      <div style={{position: 'absolute', inset: 0, borderRadius: 8, overflow: 'hidden', border: `3px solid ${gold}`}}>
+        <Img src={staticFile(promo.cover)} style={{width: '100%', height: '100%', objectFit: 'cover'}} />
+        <div style={{position: 'absolute', top: 0, bottom: 0, left: `${shine}%`, width: '28%', background: 'linear-gradient(100deg, transparent, rgba(255,255,255,0.45), transparent)', transform: 'skewX(-12deg)'}} />
+      </div>
+      {offer ? (
+        <div style={{position: 'absolute', right: -Math.round(width * 0.14), bottom: Math.round(width * 0.1), width: Math.round(width * 0.62), height: Math.round(width * 0.62), borderRadius: '50%', background: red, border: `3px solid ${gold}`, color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', lineHeight: 1.02, fontWeight: 800, transform: `scale(${pulse})`, boxShadow: '0 6px 16px rgba(0,0,0,0.5)'}}>
+          <span style={{fontSize: Math.round(width * 0.2)}}>{offer.off.split(' ')[0]}</span>
+          <span style={{fontSize: Math.round(width * 0.13)}}>{offer.off.split(' ')[1] ?? ''}</span>
+        </div>
+      ) : null}
     </div>
   );
+
+  const offerLine = (size: number) =>
+    offer ? (
+      <div style={{display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: size * 0.28, rowGap: 2, color: '#fff', fontWeight: 700, fontSize: size}}>
+        <span style={{textDecoration: 'line-through', textDecorationThickness: 3, opacity: 0.75}}>{offer.mrp}</span>
+        <span>फक्त</span>
+        <span style={{background: gold, color: '#1a1204', fontWeight: 800, fontSize: size * 1.25, padding: '0 12px 3px', borderRadius: 10}}>{offer.price}/-</span>
+        <span>({offer.off})</span>
+      </div>
+    ) : null;
+
+  const text = (size: number) => (
+    <div style={{display: 'flex', flexDirection: 'column', gap: 4, opacity: swap, minWidth: 0}}>
+      <span style={{color: gold, fontWeight: 800, fontSize: size + 2, lineHeight: 1.2}}>{l1}</span>
+      {isOfferLine ? offerLine(size) : <span style={{color: '#FFFFFF', fontWeight: 700, fontSize: size, lineHeight: 1.2}}>{l2}</span>}
+    </div>
+  );
+
   return (
     <AbsoluteFill style={{pointerEvents: 'none', fontFamily, opacity: o}}>
       {pb.inPanel ? (
-        <div style={{position: 'absolute', left: pb.left, top: pb.top, width: pb.width, height: pb.height, borderRadius: 18, background: '#0B1B3A', border: `3px solid ${gold}`, display: 'flex', alignItems: 'center', gap: 18, padding: '0 16px', boxSizing: 'border-box'}}>
-          <Img src={staticFile(promo.cover)} style={{height: pb.height - 22, borderRadius: 5, boxShadow: '0 6px 16px rgba(0,0,0,0.5)', transform: 'rotate(-3deg)'}} />
-          {text}
+        <div style={{position: 'absolute', left: pb.left, top: pb.top, width: pb.width, height: pb.height, borderRadius: 20, background: 'linear-gradient(135deg, #0B1B3A, #14305F)', border: `3px solid ${gold}`, boxShadow: '0 10px 28px rgba(11,27,58,0.35)', display: 'flex', alignItems: 'center', gap: 22, padding: '0 18px 0 26px', boxSizing: 'border-box'}}>
+          <div style={{marginTop: -58, marginLeft: 4, marginRight: 14, flexShrink: 0}}>
+            <Cover width={148} tilt={-4} />
+          </div>
+          <div style={{flex: 1, minWidth: 0}}>{text(pb.size)}</div>
         </div>
       ) : (
         <>
-          {chip ? <Img src={staticFile(promo.cover)} style={{position: 'absolute', right: chip.right, top: chip.top + float, height: chip.height, borderRadius: 6, border: `3px solid ${gold}`, boxShadow: '0 10px 30px rgba(0,0,0,0.6)', transform: 'rotate(3deg)'}} /> : null}
-          <div style={{position: 'absolute', left: pb.left, top: pb.top, width: pb.width, height: pb.height, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>{text}</div>
+          {side ? (
+            <div style={{position: 'absolute', left: side.left, top: side.top, width: side.width, height: side.height, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18, transform: `translateX(${slide}px)`}}>
+              <div style={{marginLeft: -6, marginTop: 14}}>
+                <Cover width={212} tilt={-4} />
+              </div>
+              {offer ? (
+                <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1.05, marginTop: 14, padding: '8px 12px 12px', borderRadius: 16, background: 'rgba(5,8,18,0.72)', border: `2px solid ${gold}`}}>
+                  <span style={{color: '#fff', fontWeight: 700, fontSize: 34, textDecoration: 'line-through', textDecorationThickness: 4, opacity: 0.8}}>{offer.mrp}</span>
+                  <span style={{color: gold, fontWeight: 800, fontSize: 76, transform: `scale(${1 + Math.sin(frame / 9) * 0.03})`}}>{offer.price}/-</span>
+                  <span style={{color: '#fff', fontWeight: 700, fontSize: 24}}>{offer.note}</span>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+          <div style={{position: 'absolute', left: pb.left, top: pb.top, width: pb.width, height: pb.height, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>{text(pb.size)}</div>
         </>
       )}
     </AbsoluteFill>
