@@ -41,7 +41,13 @@ export const FRAME_PORTRAIT: FrameGeometry = {
   chip: null,
 };
 
-export const frameFor = (width: number, height: number): FrameGeometry => (width >= height ? FRAME_LANDSCAPE : FRAME_PORTRAIT);
+/** Accent colour of each frame variant (the artwork is recoloured by scripts/make_frame_variants.py). */
+export const VARIANT_ACCENT: Record<string, string> = {red: '#D01218', blue: '#1D4ED8', green: '#15803D', saffron: '#D45500', purple: '#7E22CE'};
+
+export const frameFor = (width: number, height: number, variant = 'red'): FrameGeometry => {
+  const base = width >= height ? FRAME_LANDSCAPE : FRAME_PORTRAIT;
+  return variant && variant !== 'red' ? {...base, src: base.src.replace('.jpg', `-${variant}.jpg`)} : base;
+};
 
 /** Largest headline size (px) that fits the rectangle, estimated from the character count (Marathi bold, about 0.43 em per character because matras take no width). */
 export const fitHeadline = (text: string, width: number, height: number, max = 150, min = 56): number => {
@@ -65,17 +71,17 @@ export const fitHeadline = (text: string, width: number, height: number, max = 1
 };
 
 /** Dark type on the white panel; red accent; captions on the white panel (portrait) or red bar (landscape). */
-export const framePalette = (base: Palette, landscape: boolean): Palette => ({
+export const framePalette = (base: Palette, landscape: boolean, variant = 'red'): Palette => ({
   ...base,
   isLight: true,
   textPrimary: '#0B1B3A',
   textSecondary: '#334155',
-  accent: '#D01218',
+  accent: VARIANT_ACCENT[variant] ?? '#D01218',
   accent2: '#0B1B3A',
   cardBackground: 'rgba(11,27,58,0.05)',
   cardBorder: 'rgba(11,27,58,0.18)',
   cardBlur: 0,
-  captionActive: landscape ? '#FFE08A' : '#D01218',
+  captionActive: landscape ? '#FFE08A' : VARIANT_ACCENT[variant] ?? '#D01218',
   captionSpoken: landscape ? '#FFFFFF' : '#0B1B3A',
   captionUpcoming: landscape ? 'rgba(255,255,255,0.62)' : '#64748B',
   captionPlate: 'transparent',
@@ -205,6 +211,67 @@ export const FramePromo: React.FC<{promo: PromoProps; geometry: FrameGeometry; f
           <div style={{position: 'absolute', left: pb.left, top: pb.top, width: pb.width, height: pb.height, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>{text}</div>
         </>
       )}
+    </AbsoluteFill>
+  );
+};
+
+type BulletinFrameItem = {headline: string; context: string; photo?: {src: string} | null; highlight?: string};
+
+/** One bulletin item in the white panel: big headline (and the photo to the right when there is one), the context line under it. */
+export const FrameBulletinItem: React.FC<{item: BulletinFrameItem; geometry: FrameGeometry; palette: Palette}> = ({item, geometry, palette}) => {
+  const frame = useCurrentFrame();
+  const {story: sb} = geometry;
+  const photo = item.photo?.src ?? null;
+  const textW = photo ? Math.round(sb.width * 0.62) : sb.width;
+  const size = fitHeadline(item.headline, textW - 36, sb.headlineMaxH);
+  const words = item.headline.trim().split(/\s+/);
+  const key = keyWordIndex(words);
+  const ctx = fadeUp(frame, 14 + words.length * 3);
+  const wipe = interpolate(frame, [0, 14], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  return (
+    <AbsoluteFill style={{fontFamily, pointerEvents: 'none'}}>
+      <div style={{position: 'absolute', left: sb.left, top: sb.top, width: textW, height: sb.height, display: 'flex', flexDirection: 'column', gap: Math.round(size * 0.3), overflow: 'hidden'}}>
+        <div style={{display: 'flex', gap: 22, alignItems: 'stretch'}}>
+          <div style={{width: 12, background: palette.accent, borderRadius: 6, transformOrigin: 'top', transform: `scaleY(${fadeUp(frame, 0, 16)})`}} />
+          <div style={{flex: 1, display: 'flex', flexWrap: 'wrap', columnGap: Math.round(size * 0.22), alignContent: 'flex-start'}}>
+            {words.map((w, i) => (
+              <span key={i} style={{fontSize: size, lineHeight: 1.18, fontWeight: 800, color: i === key ? palette.accent : palette.textPrimary, opacity: fadeUp(frame, 2 + i * 3), transform: `translateY(${(1 - fadeUp(frame, 2 + i * 3)) * 22}px)`, display: 'inline-block'}}>
+                {w}
+              </span>
+            ))}
+          </div>
+        </div>
+        {item.context ? (
+          <div style={{display: 'flex', gap: 16, alignItems: 'flex-start', padding: '8px 14px 10px', borderRadius: 12, background: 'rgba(11,27,58,0.05)', opacity: ctx, transform: `translateY(${(1 - ctx) * 24}px)`}}>
+            <span style={{fontSize: 46, lineHeight: 1.35, fontWeight: 700, color: palette.textPrimary}}>{item.context}</span>
+          </div>
+        ) : null}
+      </div>
+      {photo ? (
+        <div style={{position: 'absolute', left: sb.left + textW + 30, top: sb.top, width: sb.width - textW - 30, height: sb.height, borderRadius: 18, overflow: 'hidden', opacity: fadeUp(frame, 6), boxShadow: '0 10px 30px rgba(11,27,58,0.25)'}}>
+          <Img src={staticFile(photo)} style={{width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${1.04 + frame / 900})`}} />
+        </div>
+      ) : item.highlight ? (
+        <div style={{position: 'absolute', right: 40, bottom: 20, fontSize: 150, fontWeight: 800, color: palette.accent, opacity: 0.16}}>{item.highlight}</div>
+      ) : null}
+      {wipe < 1 ? <div style={{position: 'absolute', top: sb.top - 10, bottom: 1080 - (sb.top + sb.height) - 10, left: sb.left + (sb.width + 40) * wipe, width: 10, background: palette.accent, boxShadow: `0 0 24px ${palette.accent}`}} /> : null}
+    </AbsoluteFill>
+  );
+};
+
+/** Next headlines scrolling in the middle of the red bar (white on red), a short label in its left section. */
+export const FrameTicker: React.FC<{headlines: string[]; label: string; geometry: FrameGeometry}> = ({headlines, label, geometry}) => {
+  const frame = useCurrentFrame();
+  const c = geometry.captions;
+  const line = headlines.join('   ◆   ');
+  return (
+    <AbsoluteFill style={{fontFamily, pointerEvents: 'none'}}>
+      <div style={{position: 'absolute', left: 215, top: c.top, width: 240, height: c.height, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFE08A', fontWeight: 800, fontSize: 30}}>{label}</div>
+      <div style={{position: 'absolute', left: c.left, top: c.top, width: c.width, height: c.height, overflow: 'hidden'}}>
+        <div style={{position: 'absolute', top: 0, bottom: 0, display: 'flex', alignItems: 'center', whiteSpace: 'nowrap', color: '#FFFFFF', fontWeight: 700, fontSize: 34, transform: `translateX(${c.width - frame * 3}px)`}}>
+          {line}   ◆   {line}
+        </div>
+      </div>
     </AbsoluteFill>
   );
 };

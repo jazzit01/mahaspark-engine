@@ -106,6 +106,7 @@ jobs:
           PROMO_ENABLED: ${{ vars.PROMO_ENABLED }}
           PROMO_OFFER: ${{ vars.PROMO_OFFER }}
           PROMO_OFFER_UNTIL: ${{ vars.PROMO_OFFER_UNTIL }}
+          NEWS_FRAME: ${{ vars.NEWS_FRAME }}
           PRODUCT_PRICE: ${{ vars.PRODUCT_PRICE }}
           PRODUCT_MRP: ${{ vars.PRODUCT_MRP }}
           BULLETIN_ITEMS: ${{ vars.BULLETIN_ITEMS }}

@@ -46,9 +46,9 @@ export const totalFrames = (story: Story, fps: number): number =>
 export const Reel: React.FC<Story> = (story) => {
   const {fps, durationInFrames, width, height} = useVideoConfig();
   const framed = story.frame === 'news';
-  const geometry = frameFor(width, height);
+  const geometry = frameFor(width, height, story.frame_variant);
   const landscape = width >= height;
-  const palette = framed ? framePalette(getPalette(story.visual_theme), landscape) : getPalette(story.visual_theme);
+  const palette = framed ? framePalette(getPalette(story.visual_theme), landscape, story.frame_variant) : getPalette(story.visual_theme);
   const Studio = getStudio(story.visual_theme);
 
   const scenes = story.scenes;

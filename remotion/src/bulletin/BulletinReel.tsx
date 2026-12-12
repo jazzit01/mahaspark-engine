@@ -7,6 +7,8 @@ import {Outro} from './Outro';
 import {Ticker} from './Ticker';
 import {BulletinProps} from './types';
 import {PromoTop} from '../promo/PromoBanner';
+import {FrameBackground, FrameBulletinItem, FramePromo, FrameTicker, frameFor, framePalette} from '../NewsFrame';
+import {getPalette} from '../theme';
 
 const FPS = 30;
 
@@ -24,17 +26,30 @@ export const BulletinReel: React.FC<BulletinProps> = (props) => {
   });
   const outroStart = cursor;
   const outroFrames = itemFrames(props.outro_seconds, fps);
+  const framed = props.frame === 'news';
+  const geometry = frameFor(1920, 1080, props.frame_variant);
+  const framePal = framePalette(getPalette('PrimeGridStudio'), true, props.frame_variant);
 
   return (
     <AbsoluteFill style={{background: COLORS.bgBottom}}>
+      {framed ? <FrameBackground geometry={geometry} /> : null}
       {props.items.map((item, i) => {
         const frames = itemFrames(item.seconds, fps);
         const upcoming = props.items.slice(i + 1).map((it) => it.headline);
         const ticker = upcoming.length ? upcoming : props.items.map((it) => it.headline);
         return (
           <Sequence key={i} from={starts[i]} durationInFrames={frames}>
-            <ItemScreen item={item} frames={frames} hue={(props.bg_hue ?? 0) + (i % 4) * 18} bgStyle={props.bg_style} />
-            <Ticker headlines={ticker} label={upcoming.length ? 'पुढील बातम्या' : 'आजच्या बातम्या'} offset={starts[i]} total={total} />
+            {framed ? (
+              <>
+                <FrameBulletinItem item={item} geometry={geometry} palette={framePal} />
+                <FrameTicker headlines={ticker} label={upcoming.length ? 'पुढील' : 'आजच्या'} geometry={geometry} />
+              </>
+            ) : (
+              <>
+                <ItemScreen item={item} frames={frames} hue={(props.bg_hue ?? 0) + (i % 4) * 18} bgStyle={props.bg_style} />
+                <Ticker headlines={ticker} label={upcoming.length ? 'पुढील बातम्या' : 'आजच्या बातम्या'} offset={starts[i]} total={total} />
+              </>
+            )}
             <Sequence from={Math.round(item.lead_seconds * fps)} layout="none">
               <Audio src={staticFile(item.audio)} />
             </Sequence>
@@ -42,13 +57,15 @@ export const BulletinReel: React.FC<BulletinProps> = (props) => {
         );
       })}
       {/* logo: one steady layer above every item, so it never moves across cuts (the outro shows its own) */}
-      <Sequence from={0} durationInFrames={outroStart} layout="none">
-        <Img src={staticFile('logo.png')} style={{position: 'absolute', left: 72, top: 20, height: 190}} />
-      </Sequence>
+      {framed ? null : (
+        <Sequence from={0} durationInFrames={outroStart} layout="none">
+          <Img src={staticFile('logo.png')} style={{position: 'absolute', left: 72, top: 20, height: 190}} />
+        </Sequence>
+      )}
 
       {props.promo ? (
         <Sequence from={0} durationInFrames={outroStart} layout="none">
-          <PromoTop promo={props.promo} frames={outroStart} />
+          {framed ? <FramePromo promo={props.promo} geometry={geometry} frames={outroStart} /> : <PromoTop promo={props.promo} frames={outroStart} />}
         </Sequence>
       ) : null}
 

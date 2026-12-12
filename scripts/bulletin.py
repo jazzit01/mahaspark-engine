@@ -277,6 +277,9 @@ def write_props(props: dict, path: Path = BULLETIN_JSON) -> None:
     import promo
 
     promo.attach(props, " ".join(i.get("headline", "") for i in props.get("items", [])))
+    import news_frame
+
+    news_frame.attach_bulletin(props)  # the white-panel frame look (off unless NEWS_FRAME=1)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(props, ensure_ascii=False, indent=2), encoding="utf-8")
 
