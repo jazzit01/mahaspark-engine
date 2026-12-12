@@ -84,7 +84,7 @@ export const Captions: React.FC<Props> = ({words, palette, rect}) => {
             const spoken = t >= word.end;
             const color = active ? palette.captionActive : spoken ? palette.captionSpoken : palette.captionUpcoming;
             return (
-              <span key={`${index}-${i}`} style={{color, fontSize: rect.size, fontWeight: active ? 800 : 700, lineHeight: 1.18, display: 'inline-block'}}>
+              <span key={`${index}-${i}`} style={{color, fontSize: rect.size, fontWeight: active ? 800 : 700, lineHeight: 1.32, display: 'inline-block'}}>
                 {stripPunctuation(word.text)}
               </span>
             );
