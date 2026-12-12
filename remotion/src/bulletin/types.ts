@@ -30,4 +30,7 @@ export type BulletinProps = {
   total_seconds: number;
   credits: string[];
   promo?: PromoProps;
+  /** 'news' = the white-panel frame (scripts/news_frame.py), with its colour variant. */
+  frame?: 'news';
+  frame_variant?: string;
 };

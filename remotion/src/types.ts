@@ -105,4 +105,6 @@ export type Story = {
   promo?: PromoProps;
   /** 'news' = the white-panel broadcast frame (scripts/news_frame.py); absent = the animated studios. */
   frame?: 'news';
+  /** Colour of the frame artwork: red (original), blue, green, saffron, purple. */
+  frame_variant?: string;
 };
