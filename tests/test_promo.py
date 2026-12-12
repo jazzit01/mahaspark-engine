@@ -123,3 +123,11 @@ def test_frame_lines_are_short_human_and_claim_free(on, monkeypatch):
     monkeypatch.setenv("PROMO_OFFER", "0")
     off = promo.promo_props("x")["frame_lines"]
     assert "₹" not in " ".join(sum(off, [])) and "मर्यादित" not in " ".join(sum(off, []))
+
+
+def test_product_url_always_has_a_scheme(monkeypatch):
+    monkeypatch.setenv("PRODUCT_URL", "imojo.in/abc123")
+    assert promo.product_url().startswith("https://imojo.in/abc123")
+    assert promo.product_url("youtube").startswith("https://imojo.in/abc123?utm_source=youtube")
+    monkeypatch.setenv("PRODUCT_URL", "https://imojo.in/abc123")
+    assert promo.product_url() == "https://imojo.in/abc123"
