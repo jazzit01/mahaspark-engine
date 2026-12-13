@@ -50,6 +50,10 @@ def _error_text(data: dict) -> str:
     message = str(err.get("message") or str(data)[:200])
     if err.get("code") == 190 or "access token" in message.lower():
         message += " (the FACEBOOK_PAGE_ACCESS_TOKEN has expired or is wrong; make a new Page access token)"
+    if err.get("code") in (200, 10) or "does not have permission" in message.lower():
+        message += (" (the token may post nothing here: use a PAGE access token from /me/accounts made with pages_manage_posts, "
+                    "pages_read_engagement, pages_show_list and publish_video, by a person with full control of the Page; "
+                    "run 'Check my setup' to see which part is wrong)")
     return message
 
 
