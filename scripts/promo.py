@@ -48,6 +48,8 @@ def product_url(source: str = "") -> str:
     """The sales link. With ``source`` (youtube, telegram, facebook, instagram) UTM parameters are added so the shop's
     analytics can tell which platform a sale came from."""
     url = (get_env_value("PRODUCT_URL", "") or "").strip()
+    if url and not url.lower().startswith(("http://", "https://")):
+        url = "https://" + url.lstrip("/")  # YouTube and Facebook only make a link clickable when it starts with https://
     if url and source:
         sep = "&" if "?" in url else "?"
         url = f"{url}{sep}utm_source={source}&utm_medium=video&utm_campaign=shatmarg"
