@@ -29,9 +29,9 @@ def test_props_and_blocks_when_on(on):
     p = promo.promo_props("पुणे मेट्रो")
     assert p["name"] == "शतमार्ग" and len(p["hooks"]) == 2 and p["hooks"][0] != p["hooks"][1]
     assert promo.promo_props("पुणे मेट्रो") == p  # deterministic per video
-    assert "https://example.com/shatmarg?utm_source=youtube" in promo.description_block("youtube")
-    assert "utm_source=telegram" in promo.description_block("telegram")
-    assert promo.product_url("facebook").count("?") == 1 and promo.product_url() == "https://example.com/shatmarg"
+    assert "पुस्तक मिळवा:\nhttps://example.com/shatmarg\n" in promo.description_block("youtube")  # the link alone on its line
+    assert "utm_" not in promo.description_block("telegram")  # plain real link, no tracking (owner decision)
+    assert promo.product_url("facebook") == promo.product_url() == "https://example.com/shatmarg"
     bio = promo.description_block("instagram")
     assert "बायोमध्ये" in bio and "https://" not in bio  # Instagram captions cannot hold a clickable link
     assert "उत्पन्नाची कोणतीही हमी नाही" in promo.description_block("youtube")  # no income promise, said plainly
@@ -79,7 +79,7 @@ def test_the_link_is_in_every_description(on):
     assert "https://example.com/shatmarg" in send_telegram.build_summary_message(story, "https://src")
     assert "https://example.com/shatmarg" in build_caption(story, "facebook")
     assert "https://example.com/shatmarg" not in build_caption(story)  # Instagram: link in bio
-    assert "utm_source=facebook" in build_caption(story, "facebook")
+    assert "utm_" not in build_caption(story, "facebook")
     items = [{"headline": "ह", "context": "स", "start": 0}]
     props = {"items": [{"start": 0, "headline": "ह"}], "outro_start": 10, "credits": []}
     assert "https://example.com/shatmarg" in bulletin.build_description(items, props, "सकाळच्या")
@@ -128,6 +128,9 @@ def test_frame_lines_are_short_human_and_claim_free(on, monkeypatch):
 def test_product_url_always_has_a_scheme(monkeypatch):
     monkeypatch.setenv("PRODUCT_URL", "imojo.in/abc123")
     assert promo.product_url().startswith("https://imojo.in/abc123")
+    assert promo.product_url("youtube") == "https://imojo.in/abc123"  # plain by default
+    monkeypatch.setenv("PRODUCT_UTM", "1")
     assert promo.product_url("youtube").startswith("https://imojo.in/abc123?utm_source=youtube")
+    monkeypatch.delenv("PRODUCT_UTM")
     monkeypatch.setenv("PRODUCT_URL", "https://imojo.in/abc123")
     assert promo.product_url() == "https://imojo.in/abc123"

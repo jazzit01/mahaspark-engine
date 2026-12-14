@@ -292,10 +292,39 @@ def timestamp(seconds: float) -> str:
     return f"{total // 60}:{total % 60:02d}"
 
 
+# Lead story: the ONE of the bulletin's items that carries the title and the thumbnail. No AI call: a deterministic score of what
+# a Maharashtra viewer clicks (their own state and cities, a figure, a decision that touches daily life, a named leader).
+LEAD_CATEGORY_BONUS = {"crime": 0.15, "politics": 0.15, "government": 0.2, "public": 0.1}
+
+
+def lead_score(item: dict) -> float:
+    import editorial_desk as desk
+    import maharashtra
+
+    text = " ".join(str(item.get(k, "")) for k in ("headline", "context", "category")).lower()
+    score = maharashtra.maharashtra_score(str(item.get("headline", "")), str(item.get("context", "")), str(item.get("category", "")))
+    score += 0.12 * min(3, sum(1 for w in desk.IMPACT if w in text))
+    if re.search(r"[0-9०-९]", str(item.get("headline", ""))):
+        score += 0.12  # a figure in the headline
+    if item.get("public_figure"):
+        score += 0.1
+    if (item.get("photo") or {}).get("is_figure"):
+        score += 0.05  # a face is a stronger thumbnail
+    kind = desk.classify(str(item.get("headline", "")).lower(), str(item.get("context", "")).lower())
+    score += LEAD_CATEGORY_BONUS.get(kind or "", 0.0)
+    return round(score, 4)
+
+
+def lead_item(items: list[dict]) -> dict:
+    """The most engaging, most Maharashtra-relevant item; the earliest wins a tie (so a flat bulletin keeps its old top story)."""
+    best = max(range(len(items)), key=lambda i: (lead_score(items[i]), -i))
+    return items[best]
+
+
 def build_title(items: list[dict], slot_label: str) -> str:
     tail = f" | {slot_label} {len(items)} मोठ्या बातम्या | MahaSpark"
     room = youtube_upload.MAX_TITLE - len(tail)
-    head = items[0]["headline"]
+    head = lead_item(items)["headline"]
     if len(head) > room:
         head = head[: room - 1].rstrip() + "…"
     return head + tail
@@ -354,11 +383,11 @@ def render(output: Path = BULLETIN_PATH, crf: int = 22) -> None:
 
 
 def thumbnail_props(props: dict) -> dict:
-    """The thumbnail shows the TOP story's headline, so a photo is used only if it belongs to that same item and is a
+    """The thumbnail shows the LEAD story's headline (``lead_item``: the most engaging, most Maharashtra-relevant of the items), so a photo is used only if it belongs to that same item and is a
     named public figure's photo. A photo from another item or a loosely matched subject photo (a snowman on a UPI
     story) is never used: no photo means a designed thumbnail with the headline and the key figure."""
     items = props["items"]
-    top = items[0]
+    top = lead_item(items)
     photo = top.get("photo") if (top.get("photo") or {}).get("is_figure") else None
     return {"headline": top["headline"], "count": len(items), "photo": photo, "sub": top.get("context", "")}
 
