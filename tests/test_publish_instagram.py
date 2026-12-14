@@ -98,8 +98,8 @@ def test_pipeline_note_never_raises(monkeypatch):
 
 def test_cover_frame_offset_default_and_override(monkeypatch):
     monkeypatch.delenv("INSTAGRAM_THUMB_OFFSET_MS", raising=False)
-    assert ig.thumb_offset_ms() == 2000  # the framed video is empty at 0 s
+    assert ig.thumb_offset_ms() == 1000  # the framed video is empty at 0 s
     monkeypatch.setenv("INSTAGRAM_THUMB_OFFSET_MS", "3500")
     assert ig.thumb_offset_ms() == 3500
     monkeypatch.setenv("INSTAGRAM_THUMB_OFFSET_MS", "abc")
-    assert ig.thumb_offset_ms() == 2000
+    assert ig.thumb_offset_ms() == 1000

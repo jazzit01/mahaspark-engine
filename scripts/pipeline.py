@@ -24,6 +24,7 @@ import dedup
 import editorial_engine
 import fetch_news
 import media_fetch
+import poster_frame
 import send_telegram
 import publish_facebook
 import publish_instagram
@@ -177,6 +178,7 @@ def produce_reel(title: str, summary: str, article_text: str, source_url: str) -
     story = add_voice_and_timings(story)
     story = add_visuals(story)
     render_reel(crf=reel_crf(story), composition=SHORT_COMPOSITION_ID if is_short(story) else COMPOSITION_ID)
+    poster_frame.add_poster_frame(REEL_PATH, crf=reel_crf(story))  # frame 0 shows the story, not an empty frame
     return story
 
 
@@ -371,6 +373,7 @@ def run_adhoc(text: str, url: str, skip_telegram: bool, skip_render: bool) -> in
         print(f"✅ Script, voiceover and timings are ready in {STORY_PATH.parent}")
         return 0
     render_reel(crf=reel_crf(story))
+    poster_frame.add_poster_frame(REEL_PATH, crf=reel_crf(story))
     if skip_telegram:
         print(f"✅ Reel rendered: {REEL_PATH}")
         return 0

@@ -23,11 +23,11 @@ POLL_SECONDS = 5
 
 def thumb_offset_ms() -> int:
     """Where in the video Instagram takes the cover frame. The framed videos are empty at 0 s (the headline animates in), so the
-    default 2000 ms shows the headline and the first context line. INSTAGRAM_THUMB_OFFSET_MS overrides it."""
+    default 1000 ms shows the headline and the first context line. INSTAGRAM_THUMB_OFFSET_MS overrides it."""
     try:
-        return max(0, int(os.environ.get("INSTAGRAM_THUMB_OFFSET_MS", "2000")))
+        return max(0, int(os.environ.get("INSTAGRAM_THUMB_OFFSET_MS", "1000")))
     except ValueError:
-        return 2000
+        return 1000
 
 
 def instagram_enabled() -> bool:
