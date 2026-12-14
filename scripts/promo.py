@@ -45,12 +45,12 @@ PLATFORMS = ("youtube", "telegram", "facebook", "instagram")
 
 
 def product_url(source: str = "") -> str:
-    """The sales link. With ``source`` (youtube, telegram, facebook, instagram) UTM parameters are added so the shop's
-    analytics can tell which platform a sale came from."""
+    """The sales link, exactly as set in PRODUCT_URL (plain and real: owner decision, no tracking parameters). Only with
+    PRODUCT_UTM=1 and a ``source`` (youtube, telegram, facebook) are UTM parameters added."""
     url = (get_env_value("PRODUCT_URL", "") or "").strip()
     if url and not url.lower().startswith(("http://", "https://")):
         url = "https://" + url.lstrip("/")  # YouTube and Facebook only make a link clickable when it starts with https://
-    if url and source:
+    if url and source and (get_env_value("PRODUCT_UTM", "") or "").strip() == "1":
         sep = "&" if "?" in url else "?"
         url = f"{url}{sep}utm_source={source}&utm_medium=video&utm_campaign=shatmarg"
     return url
@@ -160,4 +160,4 @@ def description_block(where: str = "youtube") -> str:
         head += "\n" + offer_line()
     if where in ("instagram", "bio"):
         return f"{head}\n👉 {CTA_LINE_BIO}\n{DISCLAIMER}"
-    return f"{head}\n👉 पुस्तक मिळवा: {product_url(where if where in PLATFORMS else 'youtube')}\n{DISCLAIMER}"
+    return f"{head}\n👉 पुस्तक मिळवा:\n{product_url(where if where in PLATFORMS else 'youtube')}\n{DISCLAIMER}"

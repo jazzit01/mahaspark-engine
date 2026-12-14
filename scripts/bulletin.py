@@ -295,19 +295,14 @@ def timestamp(seconds: float) -> str:
 # Lead story: the ONE of the bulletin's items that carries the title and the thumbnail. No AI call: a deterministic score of what
 # a Maharashtra viewer clicks (their own state and cities, a figure, a decision that touches daily life, a named leader).
 LEAD_CATEGORY_BONUS = {"crime": 0.15, "politics": 0.15, "government": 0.2, "public": 0.1}
-LEAD_WORLD_WORDS = ["अमेरिका", "चीन", "रशिया", "युक्रेन", "इस्रायल", "पाकिस्तान", "इराण", "ब्रिटन", "युद्ध"]
 
 
 def lead_score(item: dict) -> float:
     import editorial_desk as desk
+    import maharashtra
 
     text = " ".join(str(item.get(k, "")) for k in ("headline", "context", "category")).lower()
-    head = str(item.get("headline", "")).lower()
-    score = 0.0
-    if any(w in text for w in desk.MAHARASHTRA):
-        score += 0.45
-    if any(w in head for w in desk.MAHARASHTRA):
-        score += 0.1  # the state or city in the headline itself
+    score = maharashtra.maharashtra_score(str(item.get("headline", "")), str(item.get("context", "")), str(item.get("category", "")))
     score += 0.12 * min(3, sum(1 for w in desk.IMPACT if w in text))
     if re.search(r"[0-9०-९]", str(item.get("headline", ""))):
         score += 0.12  # a figure in the headline
@@ -315,10 +310,8 @@ def lead_score(item: dict) -> float:
         score += 0.1
     if (item.get("photo") or {}).get("is_figure"):
         score += 0.05  # a face is a stronger thumbnail
-    kind = desk.classify(head, str(item.get("context", "")))
+    kind = desk.classify(str(item.get("headline", "")).lower(), str(item.get("context", "")).lower())
     score += LEAD_CATEGORY_BONUS.get(kind or "", 0.0)
-    if any(w in text for w in LEAD_WORLD_WORDS) and not any(w in text for w in desk.MAHARASHTRA):
-        score -= 0.25  # foreign news does not lead a Maharashtra bulletin
     return round(score, 4)
 
 
