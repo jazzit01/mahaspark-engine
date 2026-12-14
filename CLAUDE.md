@@ -467,3 +467,9 @@ Workflow `quiz.yml` step `stems` (same `file` input as produce; no upload, no Te
 
 - The explainer, quiz and unframed landscape reels use `PromoTop` (top band y < 205, right side, never over the headline). Landscape now uses `CoverArt` (gold border, glow, light band crossing it, gentle sway, pulsing red "९०% सूट" sticker): the persistent chip is a 142 px cover with a struck-₹४९० / gold ₹४९/- tag under it; the 6 s ribbon (twice per video) has a 158 px cover, the hook line and the owner's offer row "शतमार्ग · मर्यादित काळासाठी ऑफर: ₹४९० फक्त ₹४९/- (९०% सूट)" (₹४९० struck, ₹४९/- in a gold chip). Portrait ribbon/chip are unchanged. Without an offer the old cta row shows and no sticker is drawn.
 - Not verified here (no real render; the layout was checked in a static mock): animation and fit against real headlines in `MahaSparkLong`.
+
+
+### Bulletin lead story (title and thumbnail)
+
+- The bulletin title and thumbnail no longer use item 1 by default: `bulletin.lead_item` picks the most engaging, most Maharashtra-relevant of the items with `lead_score` (no AI call): Maharashtra place words (`editorial_desk.MAHARASHTRA`, extra in the headline), impact words, a figure in the headline, a named public figure, a face photo, a category bonus (government/politics/crime/public); foreign news without a Maharashtra word is cut. Ties keep the earliest item. The video order and chapters are unchanged. `thumbnail_props` and `build_title` both use it, so they always show the same story. Tune `LEAD_CATEGORY_BONUS` / the weights and `tests/test_bulletin.py` rather than the prompt.
+- Product link: every description uses `promo.product_url(<platform>)` with `https://` and `utm_source=<youtube|telegram|facebook>`; the same link in Telegram is `utm_source=telegram` (so it is expected to differ per platform).

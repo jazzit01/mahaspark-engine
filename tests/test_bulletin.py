@@ -338,8 +338,8 @@ def test_collect_skips_a_second_report_of_the_same_event(monkeypatch):
 
 def test_thumbnail_never_borrows_another_items_photo_or_a_topic_photo():
     other = {"src": "bulletin/photo-1.jpg", "is_figure": True}
-    props = {"items": [{"headline": "पहिली", "photo": None}, {"headline": "दुसरी", "photo": other}]}
-    assert bulletin.thumbnail_props(props) == {"headline": "पहिली", "count": 2, "photo": None, "sub": ""}
+    props = {"items": [{"headline": "पुण्यात पहिली", "photo": None}, {"headline": "दुसरी", "photo": other}]}
+    assert bulletin.thumbnail_props(props) == {"headline": "पुण्यात पहिली", "count": 2, "photo": None, "sub": ""}
     topic = {"items": [{"headline": "पहिली", "photo": {"src": "x.jpg", "is_figure": False}}]}
     assert bulletin.thumbnail_props(topic)["photo"] is None
     face = {"src": "y.jpg", "is_figure": True}
@@ -356,3 +356,14 @@ def test_thumbnail_is_skipped_for_missing_or_huge_files(tmp_path):
 def test_highlight_and_place_matching():
     assert bulletin.highlight_for({"headline": "पुणे मॅरेथॉनसाठी ५० लाखांच्या निधीवरून वाद", "context": "x"}).startswith("५०")
     assert bulletin.highlight_for({"headline": "विजय", "context": "मतदार संघात विजय"}) == ""
+
+
+def test_lead_story_is_the_most_maharashtra_relevant_and_flat_bulletins_keep_order():
+    world = {"headline": "अमेरिकेत नवा करार", "context": "चीनशी चर्चा", "category": "जग"}
+    pune = {"headline": "पुण्यात आजपासून पाणीकपात, ५०० कोटींचा निर्णय", "context": "नागरिकांना फटका", "category": "पुणे"}
+    flat = {"headline": "अ", "context": "ब", "category": "क"}
+    assert bulletin.lead_item([world, flat, pune]) is pune
+    assert bulletin.lead_item([flat, {**flat, "headline": "ड"}])["headline"] == "अ"  # tie: the earliest
+    assert bulletin.build_title([world, pune], "सकाळच्या").startswith("पुण्यात आजपासून")
+    props = {"items": [{**world, "photo": None}, {**pune, "photo": None, "context": "नागरिकांना फटका"}]}
+    assert bulletin.thumbnail_props(props)["headline"] == pune["headline"]
