@@ -1,6 +1,7 @@
 import React from 'react';
 import {AbsoluteFill, Img, interpolate, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {fontFamily} from './fonts';
+import {fitByMeasure, makeCanvasMeasure} from './fitText';
 import {Palette} from './theme';
 import {PromoProps} from './promo/types';
 
@@ -54,7 +55,7 @@ export const frameFor = (width: number, height: number, variant = 'red'): FrameG
 };
 
 /** Largest headline size (px) that fits the rectangle, estimated from the character count (Marathi bold, about 0.43 em per character because matras take no width). */
-export const fitHeadline = (text: string, width: number, height: number, max = 150, min = 56): number => {
+const estimateHeadline = (text: string, width: number, height: number, max: number, min: number): number => {
   for (let size = max; size > min; size -= 4) {
     const perLine = Math.max(4, Math.floor(width / (size * 0.43)));
     const words = text.split(/\s+/);
@@ -72,6 +73,17 @@ export const fitHeadline = (text: string, width: number, height: number, max = 1
     if (lines * size * 1.36 <= height) return size;
   }
   return min;
+};
+
+/**
+ * Headline size: the character-count estimate above, then (in the browser, where the loaded font can be measured) never larger
+ * than what really fits: no word wider than the panel, no more lines than the box holds. A short headline keeps its old size;
+ * a long one, or one with a very long word ("आसनसोलमध्ये"), shrinks just enough to fit.
+ */
+export const fitHeadline = (text: string, width: number, height: number, max = 150, min = 56): number => {
+  const estimate = estimateHeadline(text, width, height, max, min);
+  const measure = makeCanvasMeasure(fontFamily);
+  return measure ? Math.min(estimate, fitByMeasure(text, width, height, measure, max)) : estimate;
 };
 
 /** Dark type on the white panel; red accent; captions on the white panel (portrait) or red bar (landscape). */
