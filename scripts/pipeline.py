@@ -285,6 +285,13 @@ def upload_reel_to_youtube(queue, story: dict) -> str:
 def run_scheduled() -> int:
     queue = SheetQueue.connect()
     try:
+        days = float(os.environ.get("SHEET_KEEP_DAYS") or 7)
+        removed = queue.purge_old_rows(days)
+        if removed:
+            print(f"🧹 Deleted {removed} sheet rows older than {days:g} days.")
+    except Exception as exc:  # noqa: BLE001 - housekeeping must never stop the news
+        print(f"⚠️ Sheet cleanup skipped: {exc}")
+    try:
         queue_new_items(queue)
     except Exception as exc:  # noqa: BLE001
         print(f"⚠️ Ingestion error: {exc}")
