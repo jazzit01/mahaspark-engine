@@ -143,7 +143,7 @@ def _ratio(text: str, words: list[str], cap: int) -> float:
 def freshness(age_hours: float | None) -> float:
     if age_hours is None:
         return 0.5  # undated: neither fresh nor stale
-    return max(0.0, 1.0 - age_hours / 36.0)
+    return max(0.0, 1.0 - age_hours / 18.0)
 
 
 def score_one(candidate, category: str, coverage: int, audience: dict, balance: dict | None = None) -> tuple[float, dict]:

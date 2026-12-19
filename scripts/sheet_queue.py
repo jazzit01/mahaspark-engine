@@ -41,6 +41,16 @@ class PendingRow:
     index: int  # 1-based sheet row
     raw_input: str
     source_url: str
+    created_at: str = ""  # Created_At text (column L, IST); empty on very old rows
+
+
+def age_hours_of(created_at: str, now: datetime | None = None) -> float | None:
+    """Hours since a Created_At text (``%d-%m-%Y %I:%M:%S %p``, IST); None when it cannot be read."""
+    try:
+        made = datetime.strptime(created_at.strip(), "%d-%m-%Y %I:%M:%S %p").replace(tzinfo=IST)
+    except (ValueError, AttributeError):
+        return None
+    return max(0.0, ((now or datetime.now(IST)) - made).total_seconds() / 3600)
 
 
 def now_ist() -> str:
@@ -167,8 +177,9 @@ class SheetQueue:
             status = row[COL_STATUS - 1].strip().upper() if len(row) >= COL_STATUS else ""
             raw = row[COL_RAW - 1].strip() if len(row) >= COL_RAW else ""
             url = row[COL_SOURCE_URL - 1].strip() if len(row) >= COL_SOURCE_URL else ""
+            created = row[12 - 1].strip() if len(row) >= 12 else ""
             if status == PENDING and raw:
-                out.append(PendingRow(i, raw, url))
+                out.append(PendingRow(i, raw, url, created))
         return out
 
     # ----- writing ----------------------------------------------------------------------------
