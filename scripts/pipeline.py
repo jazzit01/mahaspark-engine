@@ -31,7 +31,7 @@ import publish_instagram
 import youtube_upload
 from config import COMPOSITION_ID, OUT_DIR, SHORT_COMPOSITION_ID, REEL_PATH, REMOTION_DIR, STORY_PATH, VOICEOVER_PATH
 from llm_providers import ContentRejected, LLMUnavailableError
-from sheet_queue import DONE, ERROR, PENDING, PROCESSING, REJECTED, SheetQueue
+from sheet_queue import age_hours_of, DONE, ERROR, PENDING, PROCESSING, REJECTED, SheetQueue
 
 MAX_NEW_ITEMS_PER_RUN = 2
 MIN_CONTEXT_CHARS = 80  # title + RSS summary needed when the article page cannot be read
@@ -303,6 +303,12 @@ def run_scheduled() -> int:
         if processed and time.monotonic() - started > RUN_BUDGET_SECONDS:
             print("⏱️ Run time budget used; the remaining stories stay PENDING for the next run.")
             break
+        age = age_hours_of(row.created_at)
+        if age is not None and age > fetch_news.max_news_age_hours():
+            # Queued long ago (AI outage, run cap): by now it is old news. Never air it; it does not use up the run.
+            print(f"🕰️ Row {row.index} is {age:.0f} h old; skipped as stale news.")
+            queue.set_status(row.index, REJECTED, f"Stale: queued {age:.0f} h ago")
+            continue
         print(f"\n⚡ Processing row {row.index}: {row.raw_input[:70]}...")
         queue.set_status(row.index, PROCESSING)
         title, _, summary = row.raw_input.partition(" - ")
