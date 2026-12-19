@@ -62,7 +62,7 @@ def strip_html(text: str) -> str:
     return " ".join(BeautifulSoup(text, "html.parser").get_text(" ").split())
 
 
-MAX_NEWS_AGE_HOURS = 36  # older RSS items are never queued (a stale story must not air as today's news)
+MAX_NEWS_AGE_HOURS = 18  # older RSS items are never queued (a stale story must not air as today's news)
 
 
 def max_news_age_hours() -> float:

@@ -214,3 +214,34 @@ def test_a_sheet_error_in_the_duplicate_guard_does_not_stop_production(monkeypat
     monkeypatch.setattr(pipeline.dedup, "recent_history", lambda queue: (_ for _ in ()).throw(RuntimeError("503")))
     code, queue = _run_with_rows(monkeypatch, lambda *a: {"audio": True})
     assert queue.statuses.get(1) == "DONE" and code == 0
+
+
+def test_old_queued_rows_are_rejected_as_stale_and_do_not_use_the_run(monkeypatch):
+    from datetime import datetime, timedelta
+    from sheet_queue import IST, PendingRow
+
+    fmt = "%d-%m-%Y %I:%M:%S %p"
+    old = (datetime.now(IST) - timedelta(hours=60)).strftime(fmt)
+    fresh = (datetime.now(IST) - timedelta(hours=2)).strftime(fmt)
+    queue = RunQueue([PendingRow(1, "जुनी - सारांश", "https://pub.com/a", old), PendingRow(2, "ताजी - सारांश", "https://pub.com/b", fresh)])
+    monkeypatch.setattr(pipeline.SheetQueue, "connect", classmethod(lambda cls: queue))
+    monkeypatch.setattr(pipeline, "queue_new_items", lambda q: 0)
+    monkeypatch.setattr(pipeline.time, "sleep", lambda _s: None)
+    monkeypatch.setattr(pipeline, "MAX_STORIES_PER_RUN", 1)
+    monkeypatch.setattr(pipeline.fetch_news, "resolve_article_url", lambda u: u)
+    monkeypatch.setattr(pipeline.fetch_news, "fetch_article_text", lambda u: "x" * 400)
+    monkeypatch.setattr(pipeline, "produce_reel", lambda *a: {"audio": True})
+    monkeypatch.setattr(pipeline, "deliver", lambda story, url: "SUCCESS")
+    monkeypatch.setattr(queue, "write_story", lambda *a, **k: None, raising=False)
+    assert pipeline.run_scheduled() == 0
+    assert queue.statuses[1] == "REJECTED"  # stale, never aired
+    assert queue.statuses[2] == "DONE"  # the fresh one still got the single slot
+
+
+def test_age_hours_of_reads_the_sheet_timestamp():
+    from datetime import datetime, timedelta
+    from sheet_queue import IST, age_hours_of
+
+    stamp = (datetime.now(IST) - timedelta(hours=5)).strftime("%d-%m-%Y %I:%M:%S %p")
+    assert 4.9 < age_hours_of(stamp) < 5.1
+    assert age_hours_of("") is None and age_hours_of("garbage") is None
