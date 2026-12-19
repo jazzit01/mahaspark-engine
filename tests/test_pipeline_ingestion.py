@@ -245,3 +245,30 @@ def test_age_hours_of_reads_the_sheet_timestamp():
     stamp = (datetime.now(IST) - timedelta(hours=5)).strftime("%d-%m-%Y %I:%M:%S %p")
     assert 4.9 < age_hours_of(stamp) < 5.1
     assert age_hours_of("") is None and age_hours_of("garbage") is None
+def test_purge_old_rows_deletes_only_rows_older_than_seven_days():
+    from datetime import datetime, timedelta
+    from sheet_queue import IST, SheetQueue
+
+    fmt = "%d-%m-%Y %I:%M:%S %p"
+    now = datetime.now(IST)
+
+    def row(hours):
+        r = [""] * 16
+        r[11] = (now - timedelta(hours=hours)).strftime(fmt) if hours is not None else ""
+        return r
+
+    rows = [["h"] * 16, row(400), row(300), row(5), row(None), row(200)]
+
+    class Sheet:
+        deleted = []
+
+        def get_all_values(self):
+            return rows
+
+        def delete_rows(self, a, b):
+            self.deleted.append((a, b))
+
+    q = SheetQueue.__new__(SheetQueue)
+    q.sheet = Sheet()
+    assert q.purge_old_rows(7, now) == 3
+    assert q.sheet.deleted == [(6, 6), (2, 3)]  # bottom block first; fresh and undated rows stay
