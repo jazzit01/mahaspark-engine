@@ -36,21 +36,10 @@ def instagram_enabled() -> bool:
 
 
 def build_caption(story: dict, where: str = "instagram") -> str:
-    """Caption: the SEO caption, the follow call, then the hashtags (Instagram allows up to 30), cut to the limit."""
-    five = story.get("five_w_one_h") or {}
-    parts = [str(story.get("social_caption", "")).strip()]
-    if not parts[0] and five.get("what"):
-        parts = [str(five["what"]).strip()]
-    import promo
+    """The fixed caption template (``captions.py``), cut to the platform limit (Instagram allows up to 30 hashtags)."""
+    import captions
 
-    if promo.description_block(where):
-        parts.append(promo.description_block(where))  # Instagram captions cannot hold a clickable link: "link in bio"
-    parts.append("🔔 MahaSpark ला फॉलो करा, रोज ताज्या बातम्या मिळवा.")
-    tags = " ".join(str(story.get("hashtags", "")).split()[:30])
-    if tags:
-        parts.append(tags)
-    text = "\n\n".join(p for p in parts if p)
-    return text if len(text) <= CAPTION_LIMIT else text[: CAPTION_LIMIT - 1].rstrip() + "…"
+    return captions.build(story, where, limit=CAPTION_LIMIT)
 
 
 def _json(response: requests.Response) -> dict:

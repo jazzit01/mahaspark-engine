@@ -146,6 +146,11 @@ class SheetQueue:
     def _rows(self) -> list[list[str]]:
         return self.sheet.get_all_values()
 
+    def slot_taken(self, key: str) -> bool:
+        """True when a reel already carries ``Slot: <key>`` in its status note (see ``schedule.py``)."""
+        marker = f"Slot: {key}"
+        return any(len(row) >= COL_ERROR_LOG and marker in row[COL_ERROR_LOG - 1] for row in self._rows()[1:])
+
     def purge_old_rows(self, days: float = 7, now: datetime | None = None) -> int:
         """Delete rows whose Created_At (column L) is older than ``days``; the header and rows with no readable date stay.
 

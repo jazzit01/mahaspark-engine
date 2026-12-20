@@ -70,7 +70,9 @@ def build_summary_message(story: dict, source_url: str) -> str:
     hashtags = str(story.get("hashtags") or "").strip()
     import promo
 
-    description = "\n\n".join(part for part in (story.get("social_caption", ""), promo.description_block("telegram"), CTA_TEXT, hashtags) if part).strip()
+    import captions
+
+    description = captions.build(story, "telegram")
     lines.append(f"<b>Description:</b>\n<code>{html.escape(description)}</code>")
     keywords = ", ".join(story.get("seo_keywords") or [])
     if keywords:

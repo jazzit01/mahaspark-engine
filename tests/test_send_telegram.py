@@ -74,4 +74,4 @@ def test_reel_caption_and_description_carry_the_follow_cta():
 
     story = {"social_title": "शीर्षक", "social_caption": "वर्णन", "category": "पुणे", "hashtags": "#MahaSpark", "five_w_one_h": {}, "scenes": []}
     message = st.build_summary_message(story, "https://src")
-    assert "@MahaSparkOfficial" in message and "सबस्क्राईब" in message
+    assert "रोज ताज्या बातम्यांसाठी MahaSpark ला फॉलो करा" in message and "WhatsApp ग्रुपवर शेअर करा" in message

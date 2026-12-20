@@ -18,12 +18,40 @@ from bs4 import BeautifulSoup
 import content_rules
 from config import get_env_value
 
+def gnews_search(query: str, hours: int = 12) -> str:
+    """A Google News Marathi search feed for ``query`` (percent-encoded), limited to the last ``hours`` hours."""
+    from urllib.parse import quote_plus
+
+    return f"https://news.google.com/rss/search?q={quote_plus(query + f' when:{hours}h')}&hl=mr&gl=IN&ceid=IN:mr"
+
+
+# One mix for 10 reels a day (owner decision, Dec 2026): Maharashtra politics, local news of every city and region, crime,
+# incidents and clashes, trending topics, and state AND central government decisions. Each feed is read newest first and
+# the editorial desk ranks all of it together, so no single feed can fill the day.
 DEFAULT_RSS_FEEDS = [
     # Lokmat Maharashtra (direct publisher links, best source text) first.
     "https://www.lokmat.com/rss/maharashtra.xml",
-    # Google News Marathi top stories and Maharashtra focus (links are redirects, resolved best-effort).
+    # Google News Marathi top stories and trending (links are redirects, resolved best-effort).
     "https://news.google.com/rss/headlines/section/topic/NATION?hl=mr&gl=IN&ceid=IN:mr",
-    "https://news.google.com/rss/search?q=Maharashtra+OR+Pune+when:12h&hl=mr&gl=IN&ceid=IN:mr",
+    "https://news.google.com/rss?hl=mr&gl=IN&ceid=IN:mr",
+    gnews_search("Maharashtra OR Pune"),
+    # politics
+    gnews_search("महाराष्ट्र राजकारण OR मुख्यमंत्री OR विधानसभा OR महायुती OR महाविकास आघाडी"),
+    # crime, incidents, clashes
+    gnews_search("महाराष्ट्र पोलीस अटक OR गुन्हा OR खून OR फसवणूक"),
+    gnews_search("महाराष्ट्र अपघात OR आग OR स्फोट OR दुर्घटना OR पूर"),
+    gnews_search("महाराष्ट्र हाणामारी OR राडा OR तणाव OR आंदोलन OR मोर्चा OR संघर्ष"),
+    # government: state and central
+    gnews_search("महाराष्ट्र सरकार निर्णय OR मंत्रिमंडळ OR शासन निर्णय OR योजना"),
+    gnews_search("केंद्र सरकार निर्णय OR केंद्रीय मंत्रिमंडळ OR पंतप्रधान OR संसद OR सर्वोच्च न्यायालय"),
+    # every city and region of Maharashtra
+    gnews_search("मुंबई OR ठाणे OR नवी मुंबई OR कल्याण OR पालघर"),
+    gnews_search("पुणे OR पिंपरी चिंचवड"),
+    gnews_search("नागपूर OR विदर्भ OR अमरावती OR अकोला OR चंद्रपूर"),
+    gnews_search("नाशिक OR जळगाव OR धुळे OR अहिल्यानगर"),
+    gnews_search("छत्रपती संभाजीनगर OR लातूर OR नांदेड OR बीड OR मराठवाडा OR धाराशिव"),
+    gnews_search("कोल्हापूर OR सांगली OR सातारा OR सोलापूर"),
+    gnews_search("कोकण OR रत्नागिरी OR सिंधुदुर्ग OR रायगड"),
 ]
 
 USER_AGENT = (

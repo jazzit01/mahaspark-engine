@@ -98,6 +98,7 @@ class Story(BaseModel):
     scenes: list[Scene] = Field(default_factory=list)
     social_title: str = ""
     social_caption: str = ""
+    engagement_question: str = ""
     hashtags: str = ""
     seo_keywords: list[str] = Field(default_factory=list)
     public_figure: str = ""
@@ -364,6 +365,20 @@ def clean_keywords(value) -> list[str]:
     return out[:12]
 
 
+def clean_question(value) -> str:
+    """The audience question of the caption template: one Marathi question of at most 80 characters, no banned or loaded
+    wording. Anything else is dropped silently (the template then uses a neutral default question)."""
+    text = re.sub(r"\s+", " ", str(value or "")).strip().rstrip("👇").strip()
+    text = re.sub(r"[!]+", "", text).strip()
+    if not text.endswith("?") or len(text) > 80 or len(text) < 8 or find_forbidden(text) or tts_free_of_latin(text) is False:
+        return ""
+    return text
+
+
+def tts_free_of_latin(text: str) -> bool:
+    return not re.search(r"[A-Za-z]", text)
+
+
 def clean_hashtags(value) -> str:
     """Up to 15 distinct hashtags, always starting with #MahaSpark."""
     tags = ["#MahaSpark"]
@@ -557,6 +572,7 @@ def validate_story(
         "scenes": scenes,
         "social_title": social_title,
         "social_caption": social_caption,
+        "engagement_question": clean_question(data.get("engagement_question")),
         "hashtags": hashtags,
         "seo_keywords": keywords,
         "public_figure": clean_public_figure(data.get("public_figure", ""), mood),

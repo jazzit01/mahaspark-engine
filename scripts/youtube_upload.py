@@ -49,15 +49,17 @@ def build_reel_description(story: dict, short: bool = False) -> str:
     five = story.get("five_w_one_h") or {}
     import promo
 
-    lines = [str(story.get("social_caption", "")).strip(), ""]
-    if promo.description_block("youtube"):
-        lines += [promo.description_block("youtube"), ""]  # the book: right under the caption, above "show more"
+    import captions
+
+    lines = [captions.build(story, "youtube", hashtags=False), ""]  # headline, summary, question, share/follow, the book
     if five.get("what"):
         lines += ["📰 मुख्य मुद्दा", f"• {five['what']}", ""]
     credits = story.get("media_credits") or []
     if credits:
         lines += ["🖼️ चित्रे: प्रातिनिधिक; घटनेचे थेट चित्र असेलच असे नाही.", *credits, ""]
-    lines += [AI_NOTE, "", "🔔 MahaSpark ला फॉलो आणि सबस्क्राईब करा, रोज ताज्या बातम्या मिळवा.", "▶️ @MahaSparkOfficial", "", str(story.get("hashtags", ""))]
+    if promo.enabled():
+        lines += [promo.DISCLAIMER, ""]  # the book is an ideas guide, not an income promise
+    lines += [AI_NOTE, "▶️ @MahaSparkOfficial", "", str(story.get("hashtags", ""))]
     text = "\n".join(lines).strip()
     if short and "#shorts" not in text.lower():
         text += "\n#Shorts"  # a 9:16 video under 3 minutes is a Short; the tag makes it explicit

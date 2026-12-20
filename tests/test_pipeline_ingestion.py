@@ -21,8 +21,11 @@ def _no_desk(monkeypatch):
     monkeypatch.setattr(pipeline, "DESK_ENABLED", False)  # these tests are about readable articles, not ranking
 
 
+TITLES = ["पुण्यात मेट्रो मार्ग सुरू", "नागपूरमध्ये पाऊस कोसळला", "नाशिकला कांदा भाव वाढले", "कोल्हापूरात रस्ता अपघात झाला", "सोलापूरमध्ये शाळा बंद"]
+
+
 def candidates(n):
-    return [fetch_news.Candidate(f"शीर्षक {i}", "सारांश", f"https://news.google.com/rss/articles/{i}") for i in range(n)]
+    return [fetch_news.Candidate(TITLES[i] if i < len(TITLES) else " ".join(f"{w}{i}" for w in ("पुणे", "मेट्रो", "मार्ग", "सुरू")), "सारांश", f"https://news.google.com/rss/articles/{i}") for i in range(n)]
 
 
 def test_only_stories_with_a_readable_article_are_queued(monkeypatch):
@@ -272,3 +275,24 @@ def test_purge_old_rows_deletes_only_rows_older_than_seven_days():
     q.sheet = Sheet()
     assert q.purge_old_rows(7, now) == 3
     assert q.sheet.deleted == [(6, 6), (2, 3)]  # bottom block first; fresh and undated rows stay
+
+
+def test_dedup_blocks_a_reworded_repeat_without_any_model_call():
+    import dedup
+
+    history = [("पुण्यात १ जानेवारीपासून टॅक्सी कॅब प्रवास महागणार", "https://a.com/1")]
+    with pytest.raises(dedup.DuplicateEvent):
+        dedup.check("पुण्यात टॅक्सी आणि कॅब प्रवास १ जानेवारीपासून महागणार", "", "https://b.com/2", history)
+    assert not dedup.similar("नागपूरमध्ये पाऊस कोसळला", "कोल्हापूरात रस्ता अपघात झाला")
+
+
+def test_a_story_already_waiting_in_the_queue_is_not_queued_again(monkeypatch):
+    queue = FakeQueue()
+    queue.pending_rows = lambda: [type("R", (), {"raw_input": "पुण्यात मेट्रो मार्ग सुरू - सारांश"})()]
+    cands = [fetch_news.Candidate("पुण्यात मेट्रो मार्ग सुरू झाला", "सारांश", "https://news.google.com/rss/articles/9"), *candidates(2)[1:]]
+    monkeypatch.setattr(fetch_news, "iter_candidates", lambda: iter(cands))
+    monkeypatch.setattr(fetch_news, "resolve_article_url", lambda link: link.replace("news.google.com/rss/articles", "pub.com/a"))
+    monkeypatch.setattr(fetch_news, "fetch_article_text", lambda url: "x" * 400)
+    pipeline.queue_new_items(queue)
+    assert all("मेट्रो" not in raw for raw, _ in queue.added)
+    assert queue.added  # the other story still got in
