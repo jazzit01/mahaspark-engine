@@ -147,7 +147,7 @@ cd remotion && npm run studio   # edit visuals against the sample story
 
 ## News bulletin (16:9, YouTube)
 
-Separate from the reels (the reel pipeline is untouched). Twice a day, 05:00 and 17:00 IST (`bulletin.yml`, cron `30 23` and `30 11` UTC), one job:
+Separate from the reels (the reel pipeline is untouched). Twice a day, live at 05:00 and 17:00 IST (`bulletin.yml`: cron `45 22` and `45 10` UTC = 04:15 / 16:15 IST, 45 min early; the finished video is held until the exact time by `schedule.hold_for_times`, `force` input = upload now), one job:
 
 ```
 RSS (round-robin over feeds, de-duplicated) -> 10 items (bulletin_editorial) -> one Gemini TTS clip per item
@@ -500,3 +500,8 @@ Workflow `quiz.yml` step `stems` (same `file` input as produce; no upload, no Te
 - **News mix** (`fetch_news.DEFAULT_RSS_FEEDS`, `gnews_search` builds percent-encoded Google News queries of the last 12 h): Lokmat, India top stories and trending, Maharashtra politics, crime, accidents/fires/disasters, clashes/protests, state government, central government, and one feed per region (Mumbai-Thane, Pune, Nagpur-Vidarbha, Nashik-North Maharashtra, Marathwada, Western Maharashtra, Konkan). Two desk categories were added: `incident` (clashes, protests, riots, disasters) and `local` (municipal and civic news); central-government words joined `government`; "trending" is the desk's demand signal (how many publishers carry a story). Edit the feed list and `KEYWORDS`, with tests, not the prompt.
 - **No repeat news, strictly** (`dedup.py`): before the model is asked, `similar` (3 shared key words or 30 % overlap) rejects a candidate whose headline repeats ANY published headline of the last 120 reels, 25 bulletin and 10 long items; the model call then catches the same event in other words (its prompt says "when in doubt it is the same event"); at queue time a story similar to one already waiting or just queued is skipped (`queue_new_items`). Limit: a genuinely new development of an old story can be blocked by the word-overlap test; that is accepted (strictness first).
 - Not verified here (no network): the live Google News queries (some Marathi searches may return few items), the real wait-until-slot behaviour on GitHub, and the new captions on the platforms. Check the first day's logs for `🕒 Posting slot` lines.
+
+### Hot-story priority and on-time bulletins (Dec 20 2026)
+
+- At a posting slot the queue is NOT first-come-first-served: `pipeline.run_scheduled` ranks the waiting PENDING rows with `editorial_desk.row_priority` (the desk score of the row's headline + summary and its age, no AI call) and takes the hottest. The other hot stories simply stay PENDING (never rejected because they lost a slot) and compete again at the next slot, until they pass the 18 h age limit. With 10 slots and up to two new stories queued per run, the best stories go out first and the weakest expire.
+- Bulletins are the main YouTube videos and go live exactly at 05:00 and 17:00 IST (`schedule.BULLETIN_TIMES`). Reels may use YouTube only at two slots (`REEL_UPLOAD_SLOTS`), so they can never use up the bulletins' quota. The explainer and quiz are started from cron-job.org / by approval, so their time is whatever you set there (there is no hold for them yet). YouTube's daily quota resets at midnight Pacific time (about 13:30 IST in winter), not at midnight IST.

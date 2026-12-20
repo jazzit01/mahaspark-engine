@@ -327,7 +327,15 @@ def run_scheduled() -> int:
     print("\n⚙️ Scanning the sheet for PENDING items...")
     processed = published = 0  # processed counts every story attempted, so failures also respect the limit
     started = time.monotonic()
-    for row in queue.pending_rows():
+    waiting = queue.pending_rows()
+    try:  # the hottest waiting story first (stable: equal scores keep the oldest first); the rest wait for the next slot
+        import editorial_desk
+
+        audience = editorial_desk.load_audience()
+        waiting = sorted(waiting, key=lambda r: -editorial_desk.row_priority(r.raw_input, age_hours_of(r.created_at), audience))
+    except Exception as exc:  # noqa: BLE001 - ordering is a nicety, never a reason to stop
+        print(f"⚠️ Could not rank the waiting stories: {exc}")
+    for row in waiting:
         if processed >= MAX_STORIES_PER_RUN:
             break
         if processed and time.monotonic() - started > RUN_BUDGET_SECONDS:

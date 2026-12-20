@@ -70,3 +70,24 @@ def wait_until(slot: datetime, sleep=time.sleep, now_fn=lambda: datetime.now(IST
         print(f"⏰ Video ready; holding {wait / 60:.0f} min until the {slot.strftime('%H:%M')} slot.")
         sleep(wait)
     return wait
+
+
+BULLETIN_TIMES = ("05:00", "17:00")  # the two news bulletins: the main YouTube videos, always on time
+
+
+def hold_for_times(times=BULLETIN_TIMES, now: datetime | None = None, sleep=time.sleep) -> float:
+    """Hold a finished long video until the NEXT fixed time in ``times`` when that time is at most ``MAX_WAIT_MINUTES`` away
+    (the run was started a little early on purpose). A late run, a manual ``force`` run or ``SLOT_SCHEDULE=0`` publishes at once."""
+    if not enabled():
+        return 0.0
+    now = (now or datetime.now(IST)).astimezone(IST)
+    for day in (now, now + timedelta(days=1)):
+        for text in times:
+            hour, minute = (int(x) for x in text.split(":"))
+            at = day.replace(hour=hour, minute=minute, second=0, microsecond=0)
+            if now <= at and (at - now) <= timedelta(minutes=MAX_WAIT_MINUTES):
+                wait = (at - now).total_seconds()
+                print(f"⏰ Video ready; holding {wait / 60:.0f} min until {text} IST.")
+                sleep(wait)
+                return wait
+    return 0.0

@@ -107,6 +107,27 @@ def test_an_open_slot_publishes_exactly_one_reel_at_the_slot_time(monkeypatch):
     waits = []
     monkeypatch.setattr(pipeline.schedule, "wait_until", lambda slot: waits.append(slot.strftime("%H:%M")))
     assert pipeline.run_scheduled() == 0
-    assert queue.statuses == {2: "DONE"}  # one reel per slot: row 3 is untouched
+    assert list(queue.statuses.values()) == ["DONE"] and len(queue.statuses) == 1  # one reel per slot: the other row is untouched
     assert waits == ["09:00"]
-    assert "Slot: 2026-12-20 09:00" in queue.notes[2]
+    assert "Slot: 2026-12-20 09:00" in next(iter(queue.notes.values()))
+
+
+def test_hottest_waiting_story_takes_the_slot_and_the_other_stays_pending(monkeypatch):
+    queue = _setup(monkeypatch, at(8, 30))
+    queue.pending_rows = lambda: [
+        PendingRow(2, "नगरपालिकेची सभा झाली - साधी बातमी", "https://pub.com/x", ""),
+        PendingRow(3, "पुण्यात भीषण अपघात, ५ जणांचा मृत्यू, पोलिसांनी गुन्हा दाखल केला - बातमी", "https://pub.com/y", ""),
+    ]
+    monkeypatch.setattr(pipeline.schedule, "wait_until", lambda slot: None)
+    pipeline.run_scheduled()
+    assert queue.statuses == {3: "DONE"}  # the hot one went first; row 2 is untouched (PENDING), not rejected
+
+
+def test_bulletin_is_held_until_its_exact_time(monkeypatch):
+    monkeypatch.setenv("SLOT_SCHEDULE", "1")
+    slept = []
+    assert sch.hold_for_times(now=at(16, 40), sleep=slept.append) == 20 * 60 and slept == [1200]
+    assert sch.hold_for_times(now=at(17, 5), sleep=slept.append) == 0  # late: upload at once
+    assert sch.hold_for_times(now=at(12, 0), sleep=slept.append) == 0  # not near a bulletin time
+    monkeypatch.setenv("SLOT_FORCE", "true")
+    assert sch.hold_for_times(now=at(16, 40), sleep=slept.append) == 0  # manual run

@@ -167,6 +167,22 @@ def score_one(candidate, category: str, coverage: int, audience: dict, balance: 
     return round(total, 4), parts
 
 
+class _QueuedRow:
+    """A queued Sheet row seen as a desk candidate (title, summary, age)."""
+
+    def __init__(self, raw: str, age_hours: float | None):
+        self.title, _, self.summary = raw.partition(" - ")
+        self.age_hours = age_hours
+
+
+def row_priority(raw: str, age_hours: float | None, audience: dict | None = None) -> float:
+    """Desk score of an already queued row (no AI call): which waiting story is the hottest for the next posting slot.
+    Impact, Maharashtra relevance, figures and freshness count; the older a story gets, the lower it ranks."""
+    row = _QueuedRow(raw, age_hours)
+    category = classify(row.title, row.summary) or "public"
+    return score_one(row, category, 1, audience or load_audience())[0]
+
+
 def balance_factors(recent_titles: list[str]) -> dict:
     """A category that has not aired in the last few stories gets a small lift; one that dominated gets a small cut."""
     counts = Counter(c for c in (classify(t) for t in recent_titles) if c)

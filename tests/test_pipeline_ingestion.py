@@ -235,6 +235,7 @@ def test_old_queued_rows_are_rejected_as_stale_and_do_not_use_the_run(monkeypatc
     monkeypatch.setattr(pipeline.fetch_news, "fetch_article_text", lambda u: "x" * 400)
     monkeypatch.setattr(pipeline, "produce_reel", lambda *a: {"audio": True})
     monkeypatch.setattr(pipeline, "deliver", lambda story, url: "SUCCESS")
+    monkeypatch.setattr(pipeline.editorial_desk if hasattr(pipeline, "editorial_desk") else __import__("editorial_desk"), "row_priority", lambda raw, age, aud=None: 0.0)  # keep sheet order
     monkeypatch.setattr(queue, "write_story", lambda *a, **k: None, raising=False)
     assert pipeline.run_scheduled() == 0
     assert queue.statuses[1] == "REJECTED"  # stale, never aired
