@@ -232,8 +232,15 @@ REEL_THUMB_JSON = REMOTION_DIR / "public" / "reel_thumb.json"
 REEL_THUMB_PATH = OUT_DIR / "reel_thumb.jpg"
 
 
+THUMB_TAGS = {  # the red strip of the thumbnail: the kind of story, never a generic "fresh news"
+    "crime": "गुन्हे वृत्त", "weather": "हवामान", "sports": "क्रीडा", "business": "अर्थकारण", "health": "आरोग्य",
+    "politics": "राजकारण", "government": "शासन निर्णय", "world": "जगभर", "agri": "शेती",
+}
+
+
 def reel_thumbnail_props(story: dict) -> dict:
-    """Headline of the hook scene, a red tag, and the story's key figure for the right-hand panel."""
+    """The thumbnail line (the model's short `thumb_text`, else the hook headline), a red tag for the kind of story, the
+    key figure and one context line under the headline."""
     from bulletin import highlight_for  # lazy: only needed when a thumbnail is made
 
     scenes = story.get("scenes") or [{}]
@@ -242,8 +249,13 @@ def reel_thumbnail_props(story: dict) -> dict:
         figure = highlight_for({"headline": scene.get("headline", ""), "context": scene.get("description", "")})
         if figure:
             break
-    tag = "ब्रेकिंग" if story.get("visual_theme") == "BreakingNewsStudio" else "ताजी बातमी"
-    return {"headline": scenes[0].get("headline", ""), "tag": tag, "figure": figure, "photo": None}
+    if story.get("visual_theme") == "BreakingNewsStudio":
+        tag = "ब्रेकिंग"
+    else:
+        tag = THUMB_TAGS.get(str(story.get("story_type") or ""), "ताजी बातमी")
+    text = story.get("thumb_text") or scenes[0].get("headline", "")
+    sub = scenes[1].get("description", "") if len(scenes) > 1 else ""
+    return {"headline": text, "tag": tag, "figure": figure, "photo": None, "sub": sub}
 
 
 def render_reel_thumbnail(story: dict) -> Path | None:
@@ -252,7 +264,7 @@ def render_reel_thumbnail(story: dict) -> Path | None:
         import thumbnails
 
         props = reel_thumbnail_props(story)
-        made = thumbnails.render_variants("reel", props["headline"], props["tag"], props["figure"], None, story.get("bg_hue", 0), name="reel")
+        made = thumbnails.render_variants("reel", props["headline"], props["tag"], props["figure"], None, story.get("bg_hue", 0), name="reel", sub=props["sub"])
         return made[0] if made else None
     except Exception as exc:  # noqa: BLE001
         print(f"⚠️ Reel thumbnail render failed: {exc}")
@@ -260,7 +272,7 @@ def render_reel_thumbnail(story: dict) -> Path | None:
 
 
 def upload_reel_to_youtube(queue, story: dict) -> str:
-    """Best-effort YouTube upload of the 16:9 video, within the daily slot budget. Returns a Sheet note fragment."""
+    """Best-effort YouTube upload of a 16:9 single-story video, within the daily limit (Shorts only if YOUTUBE_UPLOAD_SHORTS=1). Returns a Sheet note fragment."""
     short = is_short(story)
     if not youtube_upload.reel_uploads_enabled() or (short and not youtube_upload.shorts_uploads_enabled()):
         return ""
@@ -272,8 +284,8 @@ def upload_reel_to_youtube(queue, story: dict) -> str:
     day = now.strftime("%Y-%m-%d")
     try:
         done = queue.youtube_reel_uploads_today(day)
-        if not youtube_upload.allowed_reel_uploads(now.hour, done):
-            return " - YouTube: waiting for the next upload slot"
+        if not youtube_upload.allowed_reel_uploads(done):
+            return f" - YouTube: daily limit reached ({done})"
         url = youtube_upload.upload_video(
             REEL_PATH,
             story.get("social_title") or story["scenes"][0]["headline"],

@@ -39,6 +39,7 @@ from config import (
     REMOTION_DIR,
     THUMB_JSON,
     THUMB_PATH,
+    get_env_value,
 )
 from llm_providers import ContentRejected, LLMUnavailableError
 from sheet_queue import IST, SheetQueue
@@ -412,12 +413,20 @@ def render_thumbnail(props: dict) -> Path | None:
 # ----- main ------------------------------------------------------------------------------------
 
 
+def bulletin_enabled() -> bool:
+    """The long news bulletin is switched off (owner decision, Dec 24 2026). ENABLE_BULLETIN=1 turns it back on."""
+    return (get_env_value("ENABLE_BULLETIN", "") or "").strip().lower() in ("1", "true", "yes", "on")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Build and publish the MahaSpark news bulletin.")
     parser.add_argument("--skip-render", action="store_true")
     parser.add_argument("--skip-upload", action="store_true")
     parser.add_argument("--skip-telegram", action="store_true")
     args = parser.parse_args(argv)
+    if not bulletin_enabled():
+        print("⏭️ The news bulletin is switched off (set ENABLE_BULLETIN=1 to run it). Nothing was generated.")
+        return 0
 
     deadline = time.time() + RUN_BUDGET_SECONDS
     slot_label, slot_id = slot_for()
@@ -457,7 +466,11 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     video_url, uploaded, fail_reason = None, False, ""
-    if not args.skip_upload:
+    youtube_off = not args.skip_upload and not youtube_upload.bulletin_uploads_enabled()
+    if youtube_off:
+        fail_reason = "bulletin upload to YouTube is switched off (the daily uploads go to single stories)"
+        print(f"⏭️ {fail_reason}")
+    if not args.skip_upload and not youtube_off:
         schedule.hold_for_times()  # the bulletin goes out exactly at 05:00 / 17:00 IST
         try:
             video_url = youtube_upload.upload_video(
@@ -487,13 +500,13 @@ def main(argv: list[str] | None = None) -> int:
         except Exception as exc:  # noqa: BLE001
             print(f"⚠️ Telegram notification failed: {exc}")
 
-    if queue is not None and (uploaded or args.skip_upload):
+    if queue is not None and (uploaded or args.skip_upload or youtube_off):
         try:
             queue.record_bulletin(slot_id, items, video_url or "")
         except Exception as exc:  # noqa: BLE001
             print(f"⚠️ Could not record the bulletin in the Sheet: {exc}")
 
-    return 0 if (uploaded or args.skip_upload or not youtube_upload_configured()) else 1
+    return 0 if (uploaded or args.skip_upload or youtube_off or not youtube_upload_configured()) else 1
 
 
 def youtube_upload_configured() -> bool:

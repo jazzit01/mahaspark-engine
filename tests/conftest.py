@@ -12,6 +12,7 @@ def _gemini_test_keys(monkeypatch):
     """A key is configured for every test (TTS refuses to run without one) and the per-run TTS state is clean."""
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     monkeypatch.setenv("SLOT_SCHEDULE", "0")  # the fixed posting slots are tested on their own (tests/test_schedule.py)
+    monkeypatch.setenv("ENABLE_BULLETIN", "1")  # the bulletin is off by default; its own tests need it on
     monkeypatch.delenv("GEMINI_API_KEYS", raising=False)
     import editorial_engine
 

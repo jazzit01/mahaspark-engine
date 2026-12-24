@@ -50,7 +50,7 @@ PHOTO_STYLES = ("spotlight", "plate", "duotone", "split", "bold", "alert", "pape
 NEEDS_PHOTO = ("spotlight", "plate", "duotone")  # shown only when a real photo exists
 
 
-def styles_for(kind: str, has_photo: bool, day: int | None = None) -> list[str]:
+def styles_for(kind: str, has_photo: bool, day: int | None = None, has_figure: bool = False) -> list[str]:
     """Style order for a video. With a real photo of the topic, the photo styles come first so the uploaded thumbnail
     shows the subject itself instead of abstract rings or a giant question mark."""
     styles = list(STYLES.get(kind, STYLES["reel"]))
@@ -62,6 +62,9 @@ def styles_for(kind: str, has_photo: bool, day: int | None = None) -> list[str]:
     # Test & compare see different looks over time
     import datetime
 
+    if kind == "reel" and has_figure and not has_photo and "figure" in styles:
+        styles.remove("figure")
+        styles.insert(0, "figure")  # a real number (₹, %, count) is the strongest focal element a reel thumbnail can have
     first, rest = styles[:1], styles[1:]
     if rest:
         shift = (datetime.date.today().toordinal() if day is None else day) % len(rest)
@@ -86,7 +89,7 @@ def render_variants(kind: str, text: str, tag: str = "", figure: str = "", photo
     """Render up to ``count`` variants; returns the paths that were made (first = the one to upload). Never raises."""
     THUMB_DIR.mkdir(parents=True, exist_ok=True)
     made: list[Path] = []
-    for style, step in list(zip(styles_for(kind, bool(photo)), HUE_STEPS))[:count]:
+    for style, step in list(zip(styles_for(kind, bool(photo), has_figure=bool(figure)), HUE_STEPS))[:count]:
         props = variant_props(style, text, tag, figure, photo, step, sub)
         props_file = PUBLIC_DIR / f"thumb_{style}.json"
         out = THUMB_DIR / f"{name or kind}-{style}.jpg"
