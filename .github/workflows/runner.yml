@@ -6,17 +6,32 @@ concurrency:
 
 on:
   schedule:
-    # Hourly, daytime only: 05:00 to 20:00 IST (16 runs a day). GitHub cron is UTC; IST = UTC+5:30, so
-    # 05:00 IST = 23:30 UTC the day before and 06:00-20:00 IST = 00:30-14:30 UTC. One full Whisper + Remotion
-    # render takes several minutes, so shorter intervals would queue up. GitHub may start a run a few minutes late.
-    - cron: '30 23 * * *'
-    - cron: '30 0-14 * * *'
+    # TEN reels a day at fixed IST times (scripts/schedule.py): 07:30, 09:00, 11:00, 13:00, 15:30, 17:30, 19:00, 20:00,
+    # 21:00, 22:00. Each run starts 45 minutes BEFORE its slot, so the script, voice and render are ready and the finished
+    # video is held until the slot time. GitHub cron is UTC (IST = UTC+5:30) and may start late; a run that finds no open
+    # slot only fills the queue and publishes nothing. For exact starts also call this workflow from cron-job.org at the
+    # same times (POST .../runner.yml/dispatches, body {"ref":"main"}): the slot is taken once, whichever trigger comes first.
+    - cron: '15 1 * * *'    # 06:45 IST -> 07:30 slot
+    - cron: '45 2 * * *'    # 08:15 IST -> 09:00
+    - cron: '45 4 * * *'    # 10:15 IST -> 11:00
+    - cron: '45 6 * * *'    # 12:15 IST -> 13:00
+    - cron: '15 9 * * *'    # 14:45 IST -> 15:30
+    - cron: '15 11 * * *'   # 16:45 IST -> 17:30
+    - cron: '45 12 * * *'   # 18:15 IST -> 19:00
+    - cron: '45 13 * * *'   # 19:15 IST -> 20:00
+    - cron: '45 14 * * *'   # 20:15 IST -> 21:00
+    - cron: '45 15 * * *'   # 21:15 IST -> 22:00
   workflow_dispatch:
+    inputs:
+      force:
+        description: "Publish one reel right now, ignoring the fixed posting slots (for tests)"
+        type: boolean
+        default: false
 
 jobs:
   produce-reel:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 100  # render (15-25 min) + holding the finished video until its slot (up to 70 min)
 
     steps:
       - name: Checkout Code
@@ -91,6 +106,9 @@ jobs:
 
       - name: Run Pipeline (RSS, 5W1H script, Gemini TTS, alignment, Remotion render, Telegram)
         env:
+          # Fixed posting slots (scripts/schedule.py). 'true' from a manual run = publish now, ignore the slots.
+          SLOT_FORCE: ${{ inputs.force }}
+          SLOT_SCHEDULE: ${{ vars.SLOT_SCHEDULE }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           # Extra keys from OTHER Google Cloud projects (comma separated); used when one key's quota is spent.
           GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}

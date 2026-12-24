@@ -146,6 +146,32 @@ class SheetQueue:
     def _rows(self) -> list[list[str]]:
         return self.sheet.get_all_values()
 
+    def slot_taken(self, key: str) -> bool:
+        """True when a reel already carries ``Slot: <key>`` in its status note (see ``schedule.py``)."""
+        marker = f"Slot: {key}"
+        return any(len(row) >= COL_ERROR_LOG and marker in row[COL_ERROR_LOG - 1] for row in self._rows()[1:])
+
+    def purge_old_rows(self, days: float = 7, now: datetime | None = None) -> int:
+        """Delete rows whose Created_At (column L) is older than ``days``; the header and rows with no readable date stay.
+
+        Returns the number of rows deleted. Deletes the bottom-most block first so row numbers stay valid."""
+        limit = days * 24
+        old = []
+        for i, row in enumerate(self._rows()[1:], start=2):
+            created = row[12 - 1] if len(row) >= 12 else ""
+            age = age_hours_of(created, now)
+            if age is not None and age > limit:
+                old.append(i)
+        blocks: list[list[int]] = []
+        for i in old:
+            if blocks and blocks[-1][-1] == i - 1:
+                blocks[-1].append(i)
+            else:
+                blocks.append([i])
+        for block in reversed(blocks):
+            self.sheet.delete_rows(block[0], block[-1])
+        return len(old)
+
     def known_keys(self) -> set[str]:
         """Lower-cased raw inputs and source URLs already queued (for de-duplication)."""
         keys: set[str] = set()

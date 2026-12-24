@@ -151,6 +151,10 @@ F. Spell every name of a person, institution, place and scheme in Devanagari exa
   "पुणे मेट्रो: स्वारगाव ते कात्रज मार्गाला मंजुरी". It must make the reader want to know more through
   substance, never through teasing; it must promise nothing the story does not deliver. It is a statement: no
   question mark, no exclamation mark, no emoji, no hashtags, no quotation marks, no full stop, no "धक्कादायक".
+- "engagement_question": ONE short Marathi question (at most 80 characters, ending with "?") that makes viewers comment,
+  about the decision or situation in this story, for example "तुम्हाला ही भाडेवाढ योग्य वाटते का?". Neutral: never
+  take a side, never ask who is guilty, never mock a victim; for a death, accident or crime ask about the remedy
+  ("अशा घटना रोखण्यासाठी काय करायला हवं?"). No emoji, no English letters.
 - "social_caption": 3 or 4 neutral Marathi sentences (at most 600 characters) written like a news-site
   description: the first sentence carries the main keyword and the core fact in a fresh wording (not a copy of
   the title), the second adds who/where/when or the reason, the last gives the status or the next official step.

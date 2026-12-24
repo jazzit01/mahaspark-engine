@@ -21,8 +21,11 @@ def _no_desk(monkeypatch):
     monkeypatch.setattr(pipeline, "DESK_ENABLED", False)  # these tests are about readable articles, not ranking
 
 
+TITLES = ["पुण्यात मेट्रो मार्ग सुरू", "नागपूरमध्ये पाऊस कोसळला", "नाशिकला कांदा भाव वाढले", "कोल्हापूरात रस्ता अपघात झाला", "सोलापूरमध्ये शाळा बंद"]
+
+
 def candidates(n):
-    return [fetch_news.Candidate(f"शीर्षक {i}", "सारांश", f"https://news.google.com/rss/articles/{i}") for i in range(n)]
+    return [fetch_news.Candidate(TITLES[i] if i < len(TITLES) else " ".join(f"{w}{i}" for w in ("पुणे", "मेट्रो", "मार्ग", "सुरू")), "सारांश", f"https://news.google.com/rss/articles/{i}") for i in range(n)]
 
 
 def test_only_stories_with_a_readable_article_are_queued(monkeypatch):
@@ -232,6 +235,7 @@ def test_old_queued_rows_are_rejected_as_stale_and_do_not_use_the_run(monkeypatc
     monkeypatch.setattr(pipeline.fetch_news, "fetch_article_text", lambda u: "x" * 400)
     monkeypatch.setattr(pipeline, "produce_reel", lambda *a: {"audio": True})
     monkeypatch.setattr(pipeline, "deliver", lambda story, url: "SUCCESS")
+    monkeypatch.setattr(pipeline.editorial_desk if hasattr(pipeline, "editorial_desk") else __import__("editorial_desk"), "row_priority", lambda raw, age, aud=None: 0.0)  # keep sheet order
     monkeypatch.setattr(queue, "write_story", lambda *a, **k: None, raising=False)
     assert pipeline.run_scheduled() == 0
     assert queue.statuses[1] == "REJECTED"  # stale, never aired
@@ -245,3 +249,51 @@ def test_age_hours_of_reads_the_sheet_timestamp():
     stamp = (datetime.now(IST) - timedelta(hours=5)).strftime("%d-%m-%Y %I:%M:%S %p")
     assert 4.9 < age_hours_of(stamp) < 5.1
     assert age_hours_of("") is None and age_hours_of("garbage") is None
+def test_purge_old_rows_deletes_only_rows_older_than_seven_days():
+    from datetime import datetime, timedelta
+    from sheet_queue import IST, SheetQueue
+
+    fmt = "%d-%m-%Y %I:%M:%S %p"
+    now = datetime.now(IST)
+
+    def row(hours):
+        r = [""] * 16
+        r[11] = (now - timedelta(hours=hours)).strftime(fmt) if hours is not None else ""
+        return r
+
+    rows = [["h"] * 16, row(400), row(300), row(5), row(None), row(200)]
+
+    class Sheet:
+        deleted = []
+
+        def get_all_values(self):
+            return rows
+
+        def delete_rows(self, a, b):
+            self.deleted.append((a, b))
+
+    q = SheetQueue.__new__(SheetQueue)
+    q.sheet = Sheet()
+    assert q.purge_old_rows(7, now) == 3
+    assert q.sheet.deleted == [(6, 6), (2, 3)]  # bottom block first; fresh and undated rows stay
+
+
+def test_dedup_blocks_a_reworded_repeat_without_any_model_call():
+    import dedup
+
+    history = [("पुण्यात १ जानेवारीपासून टॅक्सी कॅब प्रवास महागणार", "https://a.com/1")]
+    with pytest.raises(dedup.DuplicateEvent):
+        dedup.check("पुण्यात टॅक्सी आणि कॅब प्रवास १ जानेवारीपासून महागणार", "", "https://b.com/2", history)
+    assert not dedup.similar("नागपूरमध्ये पाऊस कोसळला", "कोल्हापूरात रस्ता अपघात झाला")
+
+
+def test_a_story_already_waiting_in_the_queue_is_not_queued_again(monkeypatch):
+    queue = FakeQueue()
+    queue.pending_rows = lambda: [type("R", (), {"raw_input": "पुण्यात मेट्रो मार्ग सुरू - सारांश"})()]
+    cands = [fetch_news.Candidate("पुण्यात मेट्रो मार्ग सुरू झाला", "सारांश", "https://news.google.com/rss/articles/9"), *candidates(2)[1:]]
+    monkeypatch.setattr(fetch_news, "iter_candidates", lambda: iter(cands))
+    monkeypatch.setattr(fetch_news, "resolve_article_url", lambda link: link.replace("news.google.com/rss/articles", "pub.com/a"))
+    monkeypatch.setattr(fetch_news, "fetch_article_text", lambda url: "x" * 400)
+    pipeline.queue_new_items(queue)
+    assert all("मेट्रो" not in raw for raw, _ in queue.added)
+    assert queue.added  # the other story still got in

@@ -25,6 +25,7 @@ import editorial_engine
 import fetch_news
 import media_fetch
 import poster_frame
+import schedule
 import send_telegram
 import publish_facebook
 import publish_instagram
@@ -73,6 +74,11 @@ def desk_candidates(queue: SheetQueue, candidates: list, known: set[str]) -> lis
 def queue_new_items(queue: SheetQueue, max_items: int = MAX_NEW_ITEMS_PER_RUN) -> int:
     known = queue.known_keys()
     added = checked = 0
+    queued_titles: list[str] = []  # already waiting in the queue, plus those added in this run: never queue the same event twice
+    try:
+        queued_titles = [row.raw_input.partition(" - ")[0] for row in queue.pending_rows()]
+    except Exception:  # noqa: BLE001 - a nicety on top of the processing-time guard
+        pass
     print("🔍 Scanning RSS feeds for Maharashtra and national updates...")
     found = list(fetch_news.iter_candidates())
     if DESK_ENABLED:
@@ -82,6 +88,10 @@ def queue_new_items(queue: SheetQueue, max_items: int = MAX_NEW_ITEMS_PER_RUN) -
             break
         raw = candidate.raw_input
         if raw.lower() in known or candidate.title.lower() in known:
+            continue
+        twin = dedup.similar_to_any(candidate.title, queued_titles)
+        if twin:
+            print(f"♻️ Skipped, same story is already queued: {candidate.title[:60]}")
             continue
         checked += 1
         url = fetch_news.resolve_article_url(candidate.link)
@@ -94,6 +104,7 @@ def queue_new_items(queue: SheetQueue, max_items: int = MAX_NEW_ITEMS_PER_RUN) -
             continue
         queue.append_pending(raw, url)
         known.update({raw.lower(), candidate.title.lower(), url.lower()})
+        queued_titles.append(candidate.title)
         added += 1
         print(f"📥 Queued: {candidate.title}")
     print(f"✅ Ingestion complete: {added} new item(s) queued.")
@@ -285,6 +296,13 @@ def upload_reel_to_youtube(queue, story: dict) -> str:
 def run_scheduled() -> int:
     queue = SheetQueue.connect()
     try:
+        days = float(os.environ.get("SHEET_KEEP_DAYS") or 7)
+        removed = queue.purge_old_rows(days)
+        if removed:
+            print(f"🧹 Deleted {removed} sheet rows older than {days:g} days.")
+    except Exception as exc:  # noqa: BLE001 - housekeeping must never stop the news
+        print(f"⚠️ Sheet cleanup skipped: {exc}")
+    try:
         queue_new_items(queue)
     except Exception as exc:  # noqa: BLE001
         print(f"⚠️ Ingestion error: {exc}")
@@ -294,10 +312,30 @@ def run_scheduled() -> int:
     except Exception as exc:  # noqa: BLE001 - variety is a nicety, never a blocker
         print(f"ℹ️ Could not read the previous studio: {exc}")
 
+    slot = None
+    if schedule.enabled():
+        try:
+            slot = schedule.pick_slot(datetime.now(ZoneInfo("Asia/Kolkata")), queue.slot_taken)
+        except Exception as exc:  # noqa: BLE001 - if the Sheet cannot say, do not publish blind and double-post
+            print(f"⚠️ Could not check the posting slots: {exc}")
+            return 1
+        if slot is None:
+            print("🕒 No posting slot is open now (slots: " + ", ".join(schedule.SLOTS) + " IST). The queue is filled; nothing is published.")
+            return 0
+        print(f"🕒 Posting slot {slot.strftime('%H:%M')} IST: one reel will be published at that time.")
+
     print("\n⚙️ Scanning the sheet for PENDING items...")
     processed = published = 0  # processed counts every story attempted, so failures also respect the limit
     started = time.monotonic()
-    for row in queue.pending_rows():
+    waiting = queue.pending_rows()
+    try:  # the hottest waiting story first (stable: equal scores keep the oldest first); the rest wait for the next slot
+        import editorial_desk
+
+        audience = editorial_desk.load_audience()
+        waiting = sorted(waiting, key=lambda r: -editorial_desk.row_priority(r.raw_input, age_hours_of(r.created_at), audience))
+    except Exception as exc:  # noqa: BLE001 - ordering is a nicety, never a reason to stop
+        print(f"⚠️ Could not rank the waiting stories: {exc}")
+    for row in waiting:
         if processed >= MAX_STORIES_PER_RUN:
             break
         if processed and time.monotonic() - started > RUN_BUDGET_SECONDS:
@@ -310,7 +348,7 @@ def run_scheduled() -> int:
             queue.set_status(row.index, REJECTED, f"Stale: queued {age:.0f} h ago")
             continue
         print(f"\n⚡ Processing row {row.index}: {row.raw_input[:70]}...")
-        queue.set_status(row.index, PROCESSING)
+        queue.set_status(row.index, PROCESSING, f"Slot: {schedule.slot_key(slot)}" if slot else None)
         title, _, summary = row.raw_input.partition(" - ")
 
         try:
@@ -336,11 +374,15 @@ def run_scheduled() -> int:
             except Exception:  # noqa: BLE001 - a label only
                 pass
             queue.write_story(row.index, story)
+            if slot:
+                schedule.wait_until(slot)  # the finished video goes out exactly at the slot time
             status_note = deliver(story, source_url) + upload_reel_to_youtube(queue, story) + post_reel_to_instagram(story) + post_reel_to_facebook(story)
-            queue.set_status(row.index, DONE, status_note)
+            queue.set_status(row.index, DONE, status_note + (f" - Slot: {schedule.slot_key(slot)}" if slot else ""))
             print(f"✅ Row {row.index} completed.")
             processed += 1
             published += 1
+            if slot:
+                break  # one reel per slot
 
         except ContentRejected as exc:
             print(f"🚫 Row {row.index} rejected: {exc}")

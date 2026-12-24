@@ -25,6 +25,7 @@ import bulletin_editorial
 import editorial_engine
 import fetch_news
 import media_fetch
+import schedule
 import send_telegram
 import manual_kit
 import promo
@@ -457,6 +458,7 @@ def main(argv: list[str] | None = None) -> int:
 
     video_url, uploaded, fail_reason = None, False, ""
     if not args.skip_upload:
+        schedule.hold_for_times()  # the bulletin goes out exactly at 05:00 / 17:00 IST
         try:
             video_url = youtube_upload.upload_video(
                 BULLETIN_PATH, build_title(items, slot_label), manual_kit.safe_description(build_description, build_title(items, slot_label), items, props, slot_label), build_tags(items)

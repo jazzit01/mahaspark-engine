@@ -20,7 +20,7 @@ from pydantic import BaseModel
 
 from llm_providers import ContentRejected, generate_json
 
-RECENT_REELS = 40
+RECENT_REELS = 120  # 10 reels a day: the whole 7-day sheet window
 RECENT_BULLETINS = 25
 RECENT_LONGFORM = 10
 
@@ -68,12 +68,29 @@ def recent_history(queue) -> list[tuple[str, str]]:
     return [item for item in history if item[0] or item[1]]
 
 
+def similar(a: str, b: str) -> bool:
+    """Strict word-overlap test (no AI): the same headline in other words shares most of its key words."""
+    import editorial_desk as desk
+
+    ta, tb = desk.tokens(a), desk.tokens(b)
+    shared = len(ta & tb)
+    return bool(ta and tb) and (shared >= 3 or shared / len(ta | tb) >= 0.3)
+
+
+def similar_to_any(title: str, others) -> str:
+    """The first title in ``others`` that ``title`` repeats ('' when none)."""
+    return next((old for old in others if old and similar(title, old)), "")
+
+
 def check(title: str, summary: str, url: str, history: list[tuple[str, str]]) -> None:
     """Raise DuplicateEvent when the candidate is an event that was already published."""
     key = canonical_url(url)
     if key and any(canonical_url(old_url) == key for _, old_url in history):
         raise DuplicateEvent("This source was already published.")
     titles = [(number, old_title) for number, (old_title, _) in enumerate(history, 1) if old_title]
+    twin = similar_to_any(title, [t for _, t in titles])
+    if twin:
+        raise DuplicateEvent(f"Repeats an already published headline: {twin}"[:240])
     if not titles:
         return
 

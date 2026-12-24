@@ -147,7 +147,7 @@ cd remotion && npm run studio   # edit visuals against the sample story
 
 ## News bulletin (16:9, YouTube)
 
-Separate from the reels (the reel pipeline is untouched). Twice a day, 05:00 and 17:00 IST (`bulletin.yml`, cron `30 23` and `30 11` UTC), one job:
+Separate from the reels (the reel pipeline is untouched). Twice a day, live at 05:00 and 17:00 IST (`bulletin.yml`: cron `45 22` and `45 10` UTC = 04:15 / 16:15 IST, 45 min early; the finished video is held until the exact time by `schedule.hold_for_times`, `force` input = upload now), one job:
 
 ```
 RSS (round-robin over feeds, de-duplicated) -> 10 items (bulletin_editorial) -> one Gemini TTS clip per item
@@ -177,7 +177,7 @@ After Telegram, `pipeline.upload_reel_to_youtube` uploads the video (and sets a 
 
 ## CI (`.github/workflows/runner.yml`)
 
-Hourly cron, daytime only (05:00-20:00 IST = cron `30 23` and `30 0-14` in UTC, 16 runs a day) + manual dispatch, 60 min timeout, one run at a time. It caches pip, `~/.npm`, Remotion's browser
+Ten runs a day, one per fixed posting slot (see "Ten reels a day" below) + manual dispatch (input `force`), 100 min timeout, one run at a time. It caches pip, `~/.npm`, Remotion's browser
 (`remotion/node_modules/.remotion`), the Whisper model (`~/.cache/huggingface`) and `~/.cache/ms-playwright`
 (kept as requested; Playwright is no longer used, so it stays empty). It runs the unit tests, then
 `python scripts/pipeline.py`. Secrets: `GCP_CREDENTIALS`, `GEMINI_API_KEY`, `TELEGRAM_BOT_TOKEN`,
@@ -487,3 +487,21 @@ Workflow `quiz.yml` step `stems` (same `file` input as produce; no upload, no Te
 
 - Cause of old stories on air: rows queued earlier stayed PENDING (run cap of 2, AI outages) and were produced days later, because the 36 h age check only ran when the RSS feed was read. Now `pipeline.run_scheduled` checks the row's Created_At (column L, `sheet_queue.age_hours_of`, IST) and marks a row older than `fetch_news.max_news_age_hours()` as `REJECTED` ("Stale: queued N h ago"); it does not use up the run's story allowance. The default limit is 18 h (was 36; env `MAX_NEWS_AGE_HOURS`), and the desk freshness score now decays over 18 h.
 - Limits: feed entries with no date still pass (their age is unknown), and a Google News item's feed time is not always the article's real publish date. Rows with an unreadable Created_At are not blocked.
+### Daily sheet cleanup
+
+- At the start of every scheduled run `pipeline.run_scheduled` calls `SheetQueue.purge_old_rows(days)`: rows of the main news sheet whose Created_At (column L) is older than 7 days (env `SHEET_KEEP_DAYS`) are deleted (bottom block first so row numbers stay valid). The header and rows with no readable date are kept; the `Bulletins` and `LongForm` worksheets are not touched. Any error is only a warning. The duplicate guard reads recent history, so it is not affected (stale stories are blocked by the 18 h age limit anyway).
+
+
+### Ten reels a day at fixed times, caption template, news mix, strict no-repeat (owner decision, Dec 20 2026)
+
+- **Slots** (`scripts/schedule.py`): reels/Shorts go out at 07:30, 09:00, 11:00, 13:00, 15:30, 17:30, 19:00, 20:00, 21:00, 22:00 IST, one per slot. `runner.yml` has ten crons, each 45 min BEFORE its slot (`SLOT_LEAD_MINUTES`); the run fills the queue, picks the open slot (`pick_slot`: from 45 min before to 40 min after, `SLOT_GRACE_MINUTES`; earliest untaken first), writes `Slot: <date> <HH:MM>` into the row's Sheet note (`SheetQueue.slot_taken` reads it, so GitHub cron, cron-job.org and retries never take a slot twice), makes ONE reel, then `wait_until` holds the finished video until the slot time (max 70 min) before Telegram/YouTube/Instagram/Facebook. A failed row loses its note, so the slot is retried by the next trigger inside the grace window. No open slot = the run only queues and exits 0. `SLOT_SCHEDULE=0` or a manual run with `force` = publish now. If the Sheet cannot answer `slot_taken` the run stops (exit 1) rather than risk a double post. GitHub minutes: each run is up to ~70 min including the hold.
+- YouTube quota is unchanged: only ~6 uploads a day fit (1,600 of 10,000 units each) and the bulletins, explainer and quiz take four, so only the reels after 12:00 and 19:00 IST (`REEL_UPLOAD_SLOTS`) upload; the other reels still go to Telegram, Facebook and Instagram. More YouTube uploads need a quota increase from Google, then add slot hours.
+- **Caption template** (`scripts/captions.py`, used by Telegram, YouTube, Facebook, Instagram): headline (`social_title`), at most two sentences of `social_caption`, the model's `engagement_question` + "👇 कमेंट करा" (`ee.clean_question`: one Marathi question, 8-80 characters, no banned wording, no Latin letters, else the neutral default "तुम्हाला याबद्दल काय वाटतं?"), the WhatsApp share line, the follow line, the book in two lines (`promo.caption_block`: name + tagline + offer, then the link; Instagram says "link in bio"), hashtags. YouTube adds the main point, credits, the book disclaimer, the AI-voice note and the handle before the hashtags. Change the wording in `captions.py` / `promo.caption_block`, not in the platform files.
+- **News mix** (`fetch_news.DEFAULT_RSS_FEEDS`, `gnews_search` builds percent-encoded Google News queries of the last 12 h): Lokmat, India top stories and trending, Maharashtra politics, crime, accidents/fires/disasters, clashes/protests, state government, central government, and one feed per region (Mumbai-Thane, Pune, Nagpur-Vidarbha, Nashik-North Maharashtra, Marathwada, Western Maharashtra, Konkan). Two desk categories were added: `incident` (clashes, protests, riots, disasters) and `local` (municipal and civic news); central-government words joined `government`; "trending" is the desk's demand signal (how many publishers carry a story). Edit the feed list and `KEYWORDS`, with tests, not the prompt.
+- **No repeat news, strictly** (`dedup.py`): before the model is asked, `similar` (3 shared key words or 30 % overlap) rejects a candidate whose headline repeats ANY published headline of the last 120 reels, 25 bulletin and 10 long items; the model call then catches the same event in other words (its prompt says "when in doubt it is the same event"); at queue time a story similar to one already waiting or just queued is skipped (`queue_new_items`). Limit: a genuinely new development of an old story can be blocked by the word-overlap test; that is accepted (strictness first).
+- Not verified here (no network): the live Google News queries (some Marathi searches may return few items), the real wait-until-slot behaviour on GitHub, and the new captions on the platforms. Check the first day's logs for `🕒 Posting slot` lines.
+
+### Hot-story priority and on-time bulletins (Dec 20 2026)
+
+- At a posting slot the queue is NOT first-come-first-served: `pipeline.run_scheduled` ranks the waiting PENDING rows with `editorial_desk.row_priority` (the desk score of the row's headline + summary and its age, no AI call) and takes the hottest. The other hot stories simply stay PENDING (never rejected because they lost a slot) and compete again at the next slot, until they pass the 18 h age limit. With 10 slots and up to two new stories queued per run, the best stories go out first and the weakest expire.
+- Bulletins are the main YouTube videos and go live exactly at 05:00 and 17:00 IST (`schedule.BULLETIN_TIMES`). Reels may use YouTube only at two slots (`REEL_UPLOAD_SLOTS`), so they can never use up the bulletins' quota. The explainer and quiz are started from cron-job.org / by approval, so their time is whatever you set there (there is no hold for them yet). YouTube's daily quota resets at midnight Pacific time (about 13:30 IST in winter), not at midnight IST.

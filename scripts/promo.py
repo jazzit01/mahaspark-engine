@@ -161,3 +161,17 @@ def description_block(where: str = "youtube") -> str:
     if where in ("instagram", "bio"):
         return f"{head}\n👉 {CTA_LINE_BIO}\n{DISCLAIMER}"
     return f"{head}\n👉 पुस्तक मिळवा:\n{product_url(where if where in PLATFORMS else 'youtube')}\n{DISCLAIMER}"
+
+
+def caption_block(where: str = "youtube") -> str:
+    """The book in TWO short lines for the fixed caption template (``captions.py``): what it is (+ the offer), then the link
+    (Instagram cannot hold a clickable link, so it says "link in bio"). Empty when the promotion is off."""
+    if not enabled():
+        return ""
+    first = f"📘 {PRODUCT_NAME}: कमाईचे १००+ मार्ग, एका मराठी पुस्तकात"
+    deal = offer()
+    if deal:
+        first += f" | {deal['mrp']} फक्त {deal['price']}/- ({deal['off']})"
+    if where in ("instagram", "bio"):
+        return f"{first}\n👉 {CTA_LINE_BIO}"
+    return f"{first}\n👉 {product_url(where if where in PLATFORMS else 'youtube')}"

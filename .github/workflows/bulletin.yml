@@ -8,15 +8,22 @@ concurrency:
 
 on:
   schedule:
-    # 05:00 IST = 23:30 UTC (previous day) and 17:00 IST = 11:30 UTC. GitHub may start a run a few minutes late.
-    - cron: '30 23 * * *'
-    - cron: '30 11 * * *'
+    # The bulletins go live at 05:00 and 17:00 IST. The run starts 45 minutes EARLIER (04:15 IST = 22:45 UTC the day
+    # before, 16:15 IST = 10:45 UTC), renders, and the finished video is held until the exact time (scripts/schedule.py).
+    # GitHub may start a run late; also trigger this workflow from cron-job.org at 04:15 and 16:15 IST for exact starts.
+    - cron: '45 22 * * *'
+    - cron: '45 10 * * *'
   workflow_dispatch:
+    inputs:
+      force:
+        description: "Upload right now, do not wait for 05:00 / 17:00 (for tests)"
+        type: boolean
+        default: false
 
 jobs:
   produce-bulletin:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 100  # render 15-25 min + holding the finished video until the exact time
 
     steps:
       - name: Checkout Code
@@ -85,6 +92,8 @@ jobs:
 
       - name: Run Bulletin (RSS, ten items, Gemini TTS, photos, Remotion render, YouTube, Telegram)
         env:
+          SLOT_FORCE: ${{ inputs.force }}
+          SLOT_SCHEDULE: ${{ vars.SLOT_SCHEDULE }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           # Extra keys from OTHER Google Cloud projects (comma separated); used when one key's quota is spent.
           GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
