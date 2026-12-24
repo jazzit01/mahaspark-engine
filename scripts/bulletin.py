@@ -457,7 +457,11 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     video_url, uploaded, fail_reason = None, False, ""
-    if not args.skip_upload:
+    youtube_off = not args.skip_upload and not youtube_upload.bulletin_uploads_enabled()
+    if youtube_off:
+        fail_reason = "bulletin upload to YouTube is switched off (the daily uploads go to single stories)"
+        print(f"⏭️ {fail_reason}")
+    if not args.skip_upload and not youtube_off:
         schedule.hold_for_times()  # the bulletin goes out exactly at 05:00 / 17:00 IST
         try:
             video_url = youtube_upload.upload_video(
@@ -487,13 +491,13 @@ def main(argv: list[str] | None = None) -> int:
         except Exception as exc:  # noqa: BLE001
             print(f"⚠️ Telegram notification failed: {exc}")
 
-    if queue is not None and (uploaded or args.skip_upload):
+    if queue is not None and (uploaded or args.skip_upload or youtube_off):
         try:
             queue.record_bulletin(slot_id, items, video_url or "")
         except Exception as exc:  # noqa: BLE001
             print(f"⚠️ Could not record the bulletin in the Sheet: {exc}")
 
-    return 0 if (uploaded or args.skip_upload or not youtube_upload_configured()) else 1
+    return 0 if (uploaded or args.skip_upload or youtube_off or not youtube_upload_configured()) else 1
 
 
 def youtube_upload_configured() -> bool:

@@ -99,6 +99,7 @@ class Story(BaseModel):
     social_title: str = ""
     social_caption: str = ""
     engagement_question: str = ""
+    thumb_text: str = ""
     hashtags: str = ""
     seo_keywords: list[str] = Field(default_factory=list)
     public_figure: str = ""
@@ -375,6 +376,19 @@ def clean_question(value) -> str:
     return text
 
 
+def clean_thumb_text(value, source_text: str = "") -> str:
+    """The YouTube thumbnail line: 2 to 6 words, at most 34 characters, one focal idea. Digits come from the source only.
+    Anything else is dropped silently (the thumbnail then uses the hook headline): not worth a repair attempt."""
+    text = words_to_digits(re.sub(r"\s+", " ", str(value or "")).strip(" .,;:-–—|\"“”"))
+    if not text or len(text) > 34 or not 2 <= len(text.split()) <= 6:
+        return ""
+    if "!" in text or text.count("?") > 1 or find_forbidden(text) or not tts_free_of_latin(text) or office_error(text):
+        return ""
+    if source_text and any(n not in source_numbers(source_text) for n in source_numbers(text)):
+        return ""
+    return plain_names(text)
+
+
 def tts_free_of_latin(text: str) -> bool:
     return not re.search(r"[A-Za-z]", text)
 
@@ -421,7 +435,9 @@ TITLE_SUFFIXES = (" | MahaSpark मराठी बातम्या", " | Maha
 MAX_TITLE_CHARS = 100  # YouTube Shorts limit
 
 
-HOOK_WEAK_OPENERS = ("एक मोठी बातमी", "मोठी बातमी", "ताजी बातमी", "आजची बातमी", "नमस्कार", "मित्रांनो", "तुम्हाला माहिती")
+HOOK_WEAK_OPENERS = ("एक मोठी बातमी", "मोठी बातमी", "ताजी बातमी", "आजची बातमी", "नमस्कार", "मित्रांनो", "तुम्हाला माहिती",
+                     "ही बातमी", "आजच्या", "सध्या", "समोर आलेल्या", "जाणून घ्या")
+TITLE_WEAK_OPENERS = ("मोठी बातमी", "ताजी बातमी", "आजची बातमी", "ब्रेकिंग", "बातमी", "महत्त्वाची बातमी", "मराठी बातम्या")
 MIN_SOCIAL_TITLE = 35
 
 
@@ -435,6 +451,9 @@ def copy_problems(raw_title: str, hook: str) -> None:
         )
     if any(m in raw for m in "?!"):
         raise ValueError("social_title must be a statement: no question mark and no exclamation mark.")
+    for weak in TITLE_WEAK_OPENERS:
+        if raw.startswith(weak):
+            raise ValueError(f'social_title must not open with "{weak}"; open with the place, person, institution or event people would search for.')
     first = str(hook or "").strip()
     for weak in HOOK_WEAK_OPENERS:
         if first.startswith(weak):
@@ -573,6 +592,7 @@ def validate_story(
         "social_title": social_title,
         "social_caption": social_caption,
         "engagement_question": clean_question(data.get("engagement_question")),
+        "thumb_text": clean_thumb_text(data.get("thumb_text"), source_text or narration),
         "hashtags": hashtags,
         "seo_keywords": keywords,
         "public_figure": clean_public_figure(data.get("public_figure", ""), mood),

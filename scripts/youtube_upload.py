@@ -21,7 +21,7 @@ CHUNK_BYTES = 8 * 1024 * 1024
 MAX_TITLE, MAX_DESCRIPTION, MAX_TAGS_CHARS = 100, 5000, 450
 PRIVACY_VALUES = ("private", "unlisted", "public")
 AI_NOTE = "ℹ️ बातमी विश्वसनीय स्रोतांच्या माहितीवर आधारित आहे; निवेदनाचा आवाज AI ने तयार केला आहे."
-REEL_UPLOAD_SLOTS = (12, 19)  # IST hours; one more reel may be uploaded after each (YouTube API quota: 2 bulletins + explainer + quiz + 2 reels = 6 uploads)
+DAILY_REEL_UPLOADS = 6  # a default API project has 10,000 quota units a day and an upload costs 1,600, so 6 uploads fit (9,600)
 
 
 def synthetic_flag() -> bool:
@@ -34,15 +34,34 @@ def reel_uploads_enabled() -> bool:
     return (get_env_value("YOUTUBE_UPLOAD_REELS", "1") or "1").strip().lower() not in ("0", "false", "no", "off")
 
 
+def _flag(name: str, default: str) -> bool:
+    return (get_env_value(name, default) or default).strip().lower() not in ("0", "false", "no", "off")
+
+
 def shorts_uploads_enabled() -> bool:
-    """9:16 Shorts are uploaded too (they share the reel slots, so the daily quota is not exceeded). YOUTUBE_UPLOAD_SHORTS=0 turns it off."""
-    return (get_env_value("YOUTUBE_UPLOAD_SHORTS", "1") or "1").strip().lower() not in ("0", "false", "no", "off")
+    """9:16 Shorts are NOT uploaded automatically (owner posts them by hand; Telegram/Facebook/Instagram still get them).
+    YOUTUBE_UPLOAD_SHORTS=1 turns the automatic Short upload back on."""
+    return _flag("YOUTUBE_UPLOAD_SHORTS", "0")
 
 
-def allowed_reel_uploads(hour: int, done_today: int, slots: tuple[int, ...] = REEL_UPLOAD_SLOTS) -> bool:
-    """True while fewer reels were uploaded today than slots have started. A default YouTube API project can upload
-    about six videos a day (1,600 quota units each of 10,000), and the two bulletins must always fit."""
-    return done_today < sum(1 for s in slots if hour >= s)
+def bulletin_uploads_enabled() -> bool:
+    """The long news bulletins are NOT uploaded to YouTube (generic roundups got ~25 impressions each; the daily
+    uploads go to single-story videos). The video and its title/description still go to Telegram.
+    YOUTUBE_UPLOAD_BULLETINS=1 turns the bulletin upload back on (it then uses 1,600 of the daily quota units)."""
+    return _flag("YOUTUBE_UPLOAD_BULLETINS", "0")
+
+
+def daily_upload_limit() -> int:
+    """Single-story (16:9) uploads per day. YOUTUBE_DAILY_UPLOADS overrides (keep 6 or fewer on the default quota)."""
+    try:
+        return max(0, int(float(get_env_value("YOUTUBE_DAILY_UPLOADS", "") or DAILY_REEL_UPLOADS)))
+    except ValueError:
+        return DAILY_REEL_UPLOADS
+
+
+def allowed_reel_uploads(done_today: int, limit: int | None = None) -> bool:
+    """True while fewer single-story videos were uploaded today than the daily limit."""
+    return done_today < (daily_upload_limit() if limit is None else limit)
 
 
 def build_reel_description(story: dict, short: bool = False) -> str:

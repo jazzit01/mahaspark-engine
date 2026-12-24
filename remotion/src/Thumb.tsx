@@ -54,7 +54,9 @@ const Words: React.FC<{text: string; size: number}> = ({text, size}) => {
 const Tag: React.FC<{tag?: string}> = ({tag}) =>
   tag ? (
     <>
-      <div style={{position: 'absolute', left: 0, bottom: 0, height: 112, padding: '0 54px', background: COLORS.red, color: COLORS.white, fontWeight: 800, fontSize: 62, display: 'flex', alignItems: 'center'}}>{tag}</div>
+      {/* red ribbon with an angled right edge and a gold lead-in bar: reads as a news-channel strap, not a label */}
+      <div style={{position: 'absolute', left: 0, bottom: 0, height: 112, padding: '0 96px 0 62px', background: COLORS.red, color: COLORS.white, fontWeight: 800, fontSize: 62, display: 'flex', alignItems: 'center', clipPath: 'polygon(0 0, calc(100% - 44px) 0, 100% 100%, 0 100%)'}}>{tag}</div>
+      <div style={{position: 'absolute', left: 0, bottom: 0, width: 16, height: 112, background: COLORS.gold}} />
       <div style={{position: 'absolute', left: 0, bottom: 112, width: 820, height: 8, background: COLORS.gold}} />
     </>
   ) : null;
@@ -63,6 +65,8 @@ const Backdrop: React.FC<{hue: number; glowX?: string}> = ({hue, glowX = '25%'})
   <AbsoluteFill style={{filter: hue ? `hue-rotate(${hue}deg)` : undefined}}>
     <AbsoluteFill style={{background: `linear-gradient(160deg, ${COLORS.bgTop} 0%, ${COLORS.bgBottom} 100%)`}} />
     <AbsoluteFill style={{background: `radial-gradient(760px 560px at ${glowX} 45%, rgba(40,90,220,0.42), transparent 70%)`}} />
+    {/* edge vignette: keeps the eye on the headline and the thumbnail readable when it is shrunk to a phone feed */}
+    <AbsoluteFill style={{background: 'radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(2,6,16,0.55) 100%)'}} />
   </AbsoluteFill>
 );
 
@@ -93,8 +97,8 @@ const Bold: React.FC<ThumbProps> = ({text, sub, tag, figure, photo, hue = 0}) =>
         <Logo />
         <div style={{position: 'absolute', left: 64, right: 64, top: 160, bottom: 150, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 26}}>
           <div style={{width: 150, height: 10, background: COLORS.gold}} />
-          <Words text={text} size={Math.min(textSize(text, 'wide'), 150)} />
-          {sub ? <div style={{color: 'rgba(255,255,255,0.86)', fontWeight: 600, fontSize: 46, lineHeight: 1.3, textShadow: '0 3px 16px rgba(0,0,0,0.7)'}}>{sub}</div> : null}
+          <Words text={text} size={Math.min(textSize(text, 'wide'), 168)} />
+          {sub ? <div style={{color: 'rgba(255,255,255,0.86)', fontWeight: 600, fontSize: 46, lineHeight: 1.3, textShadow: '0 3px 16px rgba(0,0,0,0.7)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden'} as React.CSSProperties}>{sub}</div> : null}
         </div>
         <Tag tag={tag} />
       </AbsoluteFill>

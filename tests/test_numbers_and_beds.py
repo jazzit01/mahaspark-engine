@@ -76,10 +76,9 @@ def test_beds_are_generated_loops(mood):
 import youtube_upload as yt  # noqa: E402
 
 
-def test_reel_upload_slots_respect_the_daily_quota():
-    assert not yt.allowed_reel_uploads(11, 0)
-    assert yt.allowed_reel_uploads(12, 0) and not yt.allowed_reel_uploads(13, 1)
-    assert yt.allowed_reel_uploads(19, 1) and not yt.allowed_reel_uploads(23, 2)
+def test_reel_uploads_respect_the_daily_quota():
+    assert yt.allowed_reel_uploads(0, 6) and yt.allowed_reel_uploads(5, 6)
+    assert not yt.allowed_reel_uploads(6, 6)
 
 
 def test_reel_description_has_cta_ai_note_and_no_source_link():
@@ -257,3 +256,50 @@ def test_bulletin_item_voice_script_is_converted_too():
     }
     out = be.validate_item(data, "पुण्यात 35000 कामगार संपावर गेले. कंपनीतील कामकाज ठप्प झाले. कामगार संघटनेने हे सांगितले.")
     assert "पस्तीस हजार" in out["tts_text"] and out["headline"] == "पुण्यात ३५,००० कामगार संपावर".replace("३५,०००", "३५०००")
+
+
+# ----- sharper titles, hooks and thumbnails ----------------------------------------------------------
+
+def test_thumbnail_uses_thumb_text_story_kind_tag_and_context_line():
+    import pipeline
+
+    story = {
+        "visual_theme": "PrimeGridStudio", "story_type": "crime", "thumb_text": "कोथरूडमध्ये रॅकेटचा पर्दाफाश",
+        "scenes": [{"headline": "लांब मुख्य मथळा येथे", "description": "पहिली"}, {"headline": "दुसरा", "description": "तीन तरुणींची सुटका"}],
+    }
+    props = pipeline.reel_thumbnail_props(story)
+    assert props["headline"] == "कोथरूडमध्ये रॅकेटचा पर्दाफाश" and props["tag"] == "गुन्हे वृत्त" and props["sub"] == "तीन तरुणींची सुटका"
+    del story["thumb_text"]
+    assert pipeline.reel_thumbnail_props(story)["headline"] == "लांब मुख्य मथळा येथे"
+
+
+def test_clean_thumb_text_keeps_short_sourced_lines_only():
+    import editorial_engine as ee
+
+    source = "पुण्यात १ जानेवारीपासून भाडेवाढ होणार आहे."
+    assert ee.clean_thumb_text("१ जानेवारीपासून भाडेवाढ", source) == "१ जानेवारीपासून भाडेवाढ"
+    assert ee.clean_thumb_text("९९ टक्के भाडेवाढ", source) == ""  # a number the source does not have
+    assert ee.clean_thumb_text("भाडेवाढ", source) == ""  # one word
+    assert ee.clean_thumb_text("एवढी मोठी भाडेवाढ का होणार आहे पुण्यात", source) == ""  # too long
+    assert ee.clean_thumb_text("भाडेवाढ जाहीर!", source) == ""
+    assert ee.clean_thumb_text("Pune fare hike", source) == ""
+
+
+def test_generic_title_and_greeting_hook_are_repaired():
+    import pytest
+
+    import editorial_engine as ee
+
+    good = "पुणे मेट्रो: स्वारगाव ते कात्रज मार्गाला मंजुरी"
+    ee.copy_problems(good, "पुणे मेट्रोच्या विस्ताराला मंजुरी मिळाली.")
+    with pytest.raises(ValueError):
+        ee.copy_problems("मोठी बातमी: पुणे मेट्रो मार्गाला मंजुरी मिळाली आहे", "पुणे मेट्रोच्या विस्ताराला मंजुरी मिळाली.")
+    with pytest.raises(ValueError):
+        ee.copy_problems(good, "आजच्या मंत्रिमंडळ बैठकीत निर्णय झाला.")
+
+
+def test_a_reel_with_a_figure_gets_the_figure_thumbnail_first():
+    import thumbnails
+
+    assert thumbnails.styles_for("reel", False, day=1, has_figure=True)[0] == "figure"
+    assert thumbnails.styles_for("reel", False, day=1)[0] == "bold"
