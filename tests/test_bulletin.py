@@ -367,3 +367,11 @@ def test_lead_story_is_the_most_maharashtra_relevant_and_flat_bulletins_keep_ord
     assert bulletin.build_title([world, pune], "सकाळच्या").startswith("पुण्यात आजपासून")
     props = {"items": [{**world, "photo": None}, {**pune, "photo": None, "context": "नागरिकांना फटका"}]}
     assert bulletin.thumbnail_props(props)["headline"] == pune["headline"]
+
+
+def test_bulletin_is_off_by_default_and_generates_nothing(monkeypatch):
+    monkeypatch.delenv("ENABLE_BULLETIN", raising=False)
+    monkeypatch.setattr(bulletin.SheetQueue, "connect", lambda: (_ for _ in ()).throw(AssertionError("must not touch the Sheet")))
+    assert bulletin.main([]) == 0
+    monkeypatch.setenv("ENABLE_BULLETIN", "1")
+    assert bulletin.bulletin_enabled()

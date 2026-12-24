@@ -39,6 +39,7 @@ from config import (
     REMOTION_DIR,
     THUMB_JSON,
     THUMB_PATH,
+    get_env_value,
 )
 from llm_providers import ContentRejected, LLMUnavailableError
 from sheet_queue import IST, SheetQueue
@@ -412,12 +413,20 @@ def render_thumbnail(props: dict) -> Path | None:
 # ----- main ------------------------------------------------------------------------------------
 
 
+def bulletin_enabled() -> bool:
+    """The long news bulletin is switched off (owner decision, Dec 24 2026). ENABLE_BULLETIN=1 turns it back on."""
+    return (get_env_value("ENABLE_BULLETIN", "") or "").strip().lower() in ("1", "true", "yes", "on")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Build and publish the MahaSpark news bulletin.")
     parser.add_argument("--skip-render", action="store_true")
     parser.add_argument("--skip-upload", action="store_true")
     parser.add_argument("--skip-telegram", action="store_true")
     args = parser.parse_args(argv)
+    if not bulletin_enabled():
+        print("⏭️ The news bulletin is switched off (set ENABLE_BULLETIN=1 to run it). Nothing was generated.")
+        return 0
 
     deadline = time.time() + RUN_BUDGET_SECONDS
     slot_label, slot_id = slot_for()
