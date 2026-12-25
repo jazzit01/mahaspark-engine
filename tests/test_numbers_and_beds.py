@@ -77,8 +77,8 @@ import youtube_upload as yt  # noqa: E402
 
 
 def test_reel_uploads_respect_the_daily_quota():
-    assert yt.allowed_reel_uploads(0, 6) and yt.allowed_reel_uploads(5, 6)
-    assert not yt.allowed_reel_uploads(6, 6)
+    assert yt.allowed_upload(0, 0, False) and yt.allowed_upload(5, 0, False)
+    assert not yt.allowed_upload(6, 0, False)
 
 
 def test_reel_description_has_cta_ai_note_and_no_source_link():
@@ -164,11 +164,13 @@ def test_short_limits_are_looser_on_length_but_tighter_on_scenes():
     assert "SHORT vertical" not in ee.build_user_prompt("t", "s", "a", "u")
 
 
-def test_shorts_render_the_short_composition_and_skip_youtube():
+def test_shorts_render_the_short_composition_and_skip_youtube_when_switched_off(monkeypatch):
     import pipeline
 
+    monkeypatch.setenv("YOUTUBE_UPLOAD_SHORTS", "0")
+
     assert pipeline.is_short({"format": "portrait"}) and not pipeline.is_short({"format": "landscape"}) and not pipeline.is_short({})
-    assert pipeline.upload_reel_to_youtube(object(), {"format": "portrait", "scenes": [{"headline": "x"}]}) .startswith(" - YouTube: skipped")
+    assert pipeline.upload_reel_to_youtube(object(), {"format": "portrait", "scenes": [{"headline": "x"}]}).startswith(" - YouTube: skipped")
 
 
 def test_reels_need_a_minute_but_other_callers_keep_the_old_minimum():

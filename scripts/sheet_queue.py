@@ -183,9 +183,16 @@ class SheetQueue:
         return keys
 
     def youtube_reel_uploads_today(self, date: str) -> int:
-        """Reels already uploaded to YouTube on ``date`` (YYYY-MM-DD, IST), counted from the status notes."""
+        """Videos already uploaded to YouTube on ``date`` (YYYY-MM-DD, IST), counted from the status notes."""
+        long_done, short_done = self.youtube_uploads_today(date)
+        return long_done + short_done
+
+    def youtube_uploads_today(self, date: str) -> tuple[int, int]:
+        """(16:9 videos, Shorts) uploaded to YouTube on ``date``: a Short's note carries the `[Short]` marker."""
         marker = f"YouTube: OK {date}"
-        return sum(1 for row in self._rows()[1:] if len(row) >= COL_ERROR_LOG and marker in row[COL_ERROR_LOG - 1])
+        notes = [row[COL_ERROR_LOG - 1] for row in self._rows()[1:] if len(row) >= COL_ERROR_LOG and marker in row[COL_ERROR_LOG - 1]]
+        shorts = sum(1 for n in notes if "[Short]" in n)
+        return len(notes) - shorts, shorts
 
     def last_theme(self) -> str | None:
         """Visual_Theme of the most recently finished reel (None when there is none)."""
