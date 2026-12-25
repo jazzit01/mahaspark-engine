@@ -277,8 +277,8 @@ def upload_reel_to_youtube(queue, story: dict) -> str:
     if not youtube_upload.reel_uploads_enabled():
         return " - YouTube: skipped (reel uploads are switched off)"
     if short and not youtube_upload.shorts_uploads_enabled():
-        print("⏭️ YouTube: this story became a 9:16 Short; Shorts are not uploaded automatically (YOUTUBE_UPLOAD_SHORTS=1 changes that).")
-        return " - YouTube: skipped (9:16 Short; only 16:9 videos upload)"  # visible in the Sheet, so a quiet day can be explained
+        print("⏭️ YouTube: Shorts are switched off (YOUTUBE_UPLOAD_SHORTS=0).")
+        return " - YouTube: skipped (Shorts are switched off)"
     try:
         youtube_upload.credentials()
     except youtube_upload.YouTubeUnavailable:
@@ -286,9 +286,11 @@ def upload_reel_to_youtube(queue, story: dict) -> str:
     now = datetime.now(ZoneInfo("Asia/Kolkata"))
     day = now.strftime("%Y-%m-%d")
     try:
-        done = queue.youtube_reel_uploads_today(day)
-        if not youtube_upload.allowed_reel_uploads(done):
-            return f" - YouTube: daily limit reached ({done})"
+        long_done, short_done = queue.youtube_uploads_today(day)
+        if not youtube_upload.allowed_upload(long_done, short_done, short):
+            why = "kept free for 16:9 videos" if short and long_done + short_done < youtube_upload.daily_upload_limit() else "daily limit reached"
+            print(f"⏭️ YouTube: {why} ({long_done} long + {short_done} Shorts today).")
+            return f" - YouTube: skipped ({why}; {long_done} long + {short_done} Shorts today)"
         url = youtube_upload.upload_video(
             REEL_PATH,
             story.get("social_title") or story["scenes"][0]["headline"],
@@ -302,7 +304,7 @@ def upload_reel_to_youtube(queue, story: dict) -> str:
                 youtube_upload.set_thumbnail(url, thumb)
             except Exception as exc:  # noqa: BLE001
                 print(f"⚠️ Thumbnail upload failed: {exc}")
-        return f" - YouTube: OK {day} {url}"
+        return f" - YouTube: OK {day} {url}" + (" [Short]" if short else "")
     except Exception as exc:  # noqa: BLE001 - the reel is already delivered; never fail the story over YouTube
         print(f"⚠️ YouTube upload failed: {type(exc).__name__}: {str(exc)[:160]}")
         return f" - YouTube: FAIL {str(exc)[:80]}"

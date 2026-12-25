@@ -21,6 +21,7 @@ CHUNK_BYTES = 8 * 1024 * 1024
 MAX_TITLE, MAX_DESCRIPTION, MAX_TAGS_CHARS = 100, 5000, 450
 PRIVACY_VALUES = ("private", "unlisted", "public")
 AI_NOTE = "ℹ️ बातमी विश्वसनीय स्रोतांच्या माहितीवर आधारित आहे; निवेदनाचा आवाज AI ने तयार केला आहे."
+MIN_LONG_PER_DAY = 2  # uploads a day that only 16:9 videos may use
 DAILY_REEL_UPLOADS = 6  # a default API project has 10,000 quota units a day and an upload costs 1,600, so 6 uploads fit (9,600)
 
 
@@ -39,9 +40,8 @@ def _flag(name: str, default: str) -> bool:
 
 
 def shorts_uploads_enabled() -> bool:
-    """9:16 Shorts are NOT uploaded automatically (owner posts them by hand; Telegram/Facebook/Instagram still get them).
-    YOUTUBE_UPLOAD_SHORTS=1 turns the automatic Short upload back on."""
-    return _flag("YOUTUBE_UPLOAD_SHORTS", "0")
+    """9:16 Shorts upload as FILLERS of the daily budget (see allowed_upload). YOUTUBE_UPLOAD_SHORTS=0 turns them off."""
+    return _flag("YOUTUBE_UPLOAD_SHORTS", "1")
 
 
 def bulletin_uploads_enabled() -> bool:
@@ -59,9 +59,26 @@ def daily_upload_limit() -> int:
         return DAILY_REEL_UPLOADS
 
 
-def allowed_reel_uploads(done_today: int, limit: int | None = None) -> bool:
-    """True while fewer single-story videos were uploaded today than the daily limit."""
-    return done_today < (daily_upload_limit() if limit is None else limit)
+def min_long_reserved() -> int:
+    """Daily uploads kept free for 16:9 videos: Shorts can never use them. YOUTUBE_MIN_LONG overrides (default 2)."""
+    try:
+        return max(0, int(float(get_env_value("YOUTUBE_MIN_LONG", "") or MIN_LONG_PER_DAY)))
+    except ValueError:
+        return MIN_LONG_PER_DAY
+
+
+def allowed_upload(long_done: int, short_done: int, short: bool, limit: int | None = None) -> bool:
+    """The daily YouTube budget (6 uploads) is shared by 16:9 videos and Shorts. A 16:9 video may take any free upload.
+    A Short may take one only while at least `min_long_reserved()` uploads stay free for 16:9 videos, so a day full of
+    Shorts can never push the long videos out. 4 long + 2 Shorts = 6 fits; 6 Shorts never do."""
+    limit = daily_upload_limit() if limit is None else limit
+    total = long_done + short_done
+    if total >= limit:
+        return False
+    if not short:
+        return True
+    owed_to_long = max(0, min_long_reserved() - long_done)  # long uploads still guaranteed to the 16:9 videos today
+    return total + owed_to_long < limit
 
 
 def build_reel_description(story: dict, short: bool = False) -> str:
