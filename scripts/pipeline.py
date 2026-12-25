@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import os
 import shutil
 import subprocess
@@ -253,8 +254,18 @@ def reel_thumbnail_props(story: dict) -> dict:
         tag = "ब्रेकिंग"
     else:
         tag = THUMB_TAGS.get(str(story.get("story_type") or ""), "ताजी बातमी")
-    text = story.get("thumb_text") or scenes[0].get("headline", "")
+    from editorial_engine import dedupe_repeats
+    from thumbnails import short_text
+
+    text = story.get("thumb_text") or short_text(dedupe_repeats(scenes[0].get("headline", "")), max_words=8, max_chars=56)
     sub = scenes[1].get("description", "") if len(scenes) > 1 else ""
+    # say a number once: if the headline already carries the figure (or the context line repeats a number of the
+    # headline), the big gold figure / small context line is left out instead of showing "२५%" twice
+    nums = lambda t: set(re.findall(r"[0-9०-९][0-9०-९,.]*", str(t or "")))  # noqa: E731
+    if figure and nums(figure) & nums(text):
+        figure = ""
+    if sub and nums(sub) & (nums(text) | nums(figure)):
+        sub = ""
     return {"headline": text, "tag": tag, "figure": figure, "photo": None, "sub": sub}
 
 

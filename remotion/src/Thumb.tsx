@@ -2,6 +2,7 @@ import React from 'react';
 import {AbsoluteFill, Img, staticFile} from 'remotion';
 import {fontFamily} from './fonts';
 import {COLORS} from './bulletin/constants';
+import {fitByMeasure, makeCanvasMeasure} from './fitText';
 
 export type ThumbStyle = 'bold' | 'question' | 'figure' | 'alert' | 'spotlight' | 'paper' | 'split' | 'countdown' | 'plate' | 'duotone';
 
@@ -25,8 +26,15 @@ export const THUMB_H = 720;
 
 const textSize = (t: string, width: 'wide' | 'narrow'): number => {
   const n = t.length;
-  const base = n <= 12 ? 190 : n <= 20 ? 158 : n <= 28 ? 132 : n <= 40 ? 116 : n <= 60 ? 98 : 84;
+  const base = n <= 12 ? 220 : n <= 20 ? 190 : n <= 28 ? 164 : n <= 40 ? 134 : n <= 60 ? 110 : 90;
   return width === 'wide' ? base : Math.round(base * 0.88);
+};
+
+/** The biggest size at which the real text fits the box (measured with the loaded font); the estimate when no browser canvas. */
+const fitSize = (t: string, width: number, height: number, max: number, estimate: number): number => {
+  const measure = makeCanvasMeasure(fontFamily, 800);
+  if (!measure) return Math.min(estimate, max);
+  return Math.min(max, fitByMeasure(t, width, height, measure, max, 56, 1.12, 0.22, 0.94));
 };
 
 /** The last one or two words in gold: one clear focus word, the rest white. */
@@ -88,17 +96,16 @@ const RightVisual: React.FC<{photo?: {src: string} | null; figure?: string}> = (
   </>
 );
 
-const Bold: React.FC<ThumbProps> = ({text, sub, tag, figure, photo, hue = 0}) => {
+const Bold: React.FC<ThumbProps> = ({text, tag, figure, photo, hue = 0}) => {
   if (!photo && !figure) {
     // no photo and no figure: the headline owns the whole frame (an empty decoration panel looked unfinished)
     return (
       <AbsoluteFill style={{fontFamily}}>
         <Backdrop hue={hue} glowX="50%" />
         <Logo />
-        <div style={{position: 'absolute', left: 64, right: 64, top: 160, bottom: 150, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 26}}>
+        <div style={{position: 'absolute', left: 56, right: 56, top: 150, bottom: 130, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 22}}>
           <div style={{width: 150, height: 10, background: COLORS.gold}} />
-          <Words text={text} size={Math.min(textSize(text, 'wide'), 168)} />
-          {sub ? <div style={{color: 'rgba(255,255,255,0.86)', fontWeight: 600, fontSize: 46, lineHeight: 1.3, textShadow: '0 3px 16px rgba(0,0,0,0.7)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden'} as React.CSSProperties}>{sub}</div> : null}
+          <Words text={text} size={fitSize(text, 1168, 400, 250, textSize(text, 'wide'))} />
         </div>
         <Tag tag={tag} />
       </AbsoluteFill>
@@ -109,8 +116,8 @@ const Bold: React.FC<ThumbProps> = ({text, sub, tag, figure, photo, hue = 0}) =>
       <Backdrop hue={hue} />
       <RightVisual photo={photo} figure={figure} />
       <Logo />
-      <div style={{position: 'absolute', left: 52, top: 150, width: 740, bottom: 150, display: 'flex', alignItems: 'center'}}>
-        <Words text={text} size={textSize(text, 'narrow')} />
+      <div style={{position: 'absolute', left: 52, top: 150, width: 740, bottom: 130, display: 'flex', alignItems: 'center'}}>
+        <Words text={text} size={fitSize(text, 740, 420, 230, textSize(text, 'narrow'))} />
       </div>
       <Tag tag={tag} />
     </AbsoluteFill>
@@ -140,7 +147,7 @@ const Figure: React.FC<ThumbProps> = (props) => {
       <Logo />
       <div style={{position: 'absolute', left: 0, right: 0, top: 120, display: 'flex', justifyContent: 'center', color: COLORS.gold, fontWeight: 800, fontSize: figure.length <= 6 ? 330 : figure.length <= 10 ? 236 : 170, lineHeight: 1.05, textShadow: '0 0 70px rgba(245,196,81,0.45), 0 10px 40px rgba(0,0,0,0.6)'}}>{figure}</div>
       <div style={{position: 'absolute', left: 60, right: 60, bottom: 150, display: 'flex', justifyContent: 'center', textAlign: 'center'}}>
-        <div style={{color: COLORS.white, fontWeight: 800, fontSize: Math.min(textSize(text, 'narrow'), 104), lineHeight: 1.15, textShadow: '0 4px 24px rgba(0,0,0,0.7)'}}>{text}</div>
+        <div style={{color: COLORS.white, fontWeight: 800, fontSize: Math.min(textSize(text, 'narrow'), 124), lineHeight: 1.15, textShadow: '0 4px 24px rgba(0,0,0,0.7)'}}>{text}</div>
       </div>
       <Tag tag={tag} />
     </AbsoluteFill>
@@ -178,7 +185,7 @@ const Spotlight: React.FC<ThumbProps> = (props) => {
       <AbsoluteFill style={{background: 'linear-gradient(180deg, rgba(5,10,22,0.45) 0%, rgba(5,10,22,0) 28%, rgba(5,10,22,0.55) 58%, rgba(5,10,22,0.94) 100%)'}} />
       <Logo />
       <div style={{position: 'absolute', left: 52, right: 52, bottom: 150, display: 'flex', alignItems: 'flex-end'}}>
-        <Words text={text} size={Math.min(textSize(text, 'wide'), 150)} />
+        <Words text={text} size={Math.min(textSize(text, 'wide'), 190)} />
       </div>
       <Tag tag={tag} />
     </AbsoluteFill>
@@ -188,7 +195,7 @@ const Spotlight: React.FC<ThumbProps> = (props) => {
 /** Newspaper front-page look: dark masthead band, ivory page, huge black headline with the focus word in red. */
 const Paper: React.FC<ThumbProps> = ({text, tag, photo}) => {
   const words = text.split(' ').filter(Boolean);
-  const size = Math.min(textSize(text, photo ? 'narrow' : 'wide'), 150);
+  const size = Math.min(textSize(text, photo ? 'narrow' : 'wide'), 190);
   return (
     <AbsoluteFill style={{fontFamily, background: '#F4EFE3'}}>
       <div style={{position: 'absolute', left: 0, right: 0, top: 0, height: 150, background: '#0B1530', borderBottom: `10px solid ${COLORS.gold}`}} />
@@ -224,7 +231,7 @@ const Split: React.FC<ThumbProps> = (props) => {
     </svg>
     <Logo />
     <div style={{position: 'absolute', left: 600, right: 40, top: 150, bottom: 150, display: 'flex', alignItems: 'center'}}>
-      <Words text={text} size={Math.min(textSize(text, 'narrow'), 128)} />
+      <Words text={text} size={Math.min(textSize(text, 'narrow'), 150)} />
     </div>
     <Tag tag={tag} />
   </AbsoluteFill>
@@ -276,7 +283,7 @@ const Duotone: React.FC<ThumbProps> = (props) => {
       <AbsoluteFill style={{background: 'linear-gradient(120deg, rgba(245,196,81,0) 55%, rgba(245,196,81,0.35) 100%)', mixBlendMode: 'screen'}} />
       <Logo />
       <div style={{position: 'absolute', left: 52, right: 380, top: 150, bottom: 150, display: 'flex', alignItems: 'center'}}>
-        <Words text={text} size={Math.min(textSize(text, 'narrow'), 140)} />
+        <Words text={text} size={Math.min(textSize(text, 'narrow'), 170)} />
       </div>
       <Tag tag={tag} />
     </AbsoluteFill>
