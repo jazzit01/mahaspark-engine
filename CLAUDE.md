@@ -524,3 +524,9 @@ Workflow `quiz.yml` step `stems` (same `file` input as produce; no upload, no Te
 - Counting: the Sheet note of an upload is `YouTube: OK <date> <url>` and a Short gets ` [Short]` after the url; `SheetQueue.youtube_uploads_today(date)` returns (long, short). A skipped story writes `YouTube: skipped (<reason>; N long + M Shorts today)` to the note, so a quiet day can be explained from the Sheet.
 - Limit: the budget is counted per IST date while YouTube's quota resets at midnight Pacific (about 13:30 IST), so 6 uploads close to that boundary may briefly exceed the real quota; a failed upload only writes `YouTube: FAIL ...`.
 
+
+### Thumbnail: bigger, punchier, nothing said twice (owner feedback, Dec 26 2026)
+
+- Owner saw "२५ टक्के मुंबईत २५ टक्के पाणीकपात" on a thumbnail: the key figure was shown big AND again in the headline. Now `ee.dedupe_repeats` drops any number or word (3+ letters) already said earlier in the line (used by `clean_thumb_text`, `thumbnails.short_text` and the fallback headline), and `pipeline.reel_thumbnail_props` leaves out the big figure when the headline already has that number, and the context line when it repeats a number.
+- `thumb_text` is now 2-5 words, at most 30 characters (`THUMB_MAX_WORDS`, `THUMB_MAX_CHARS`), prompt and validator both; no thumb_text = the hook headline cut to 5 words / 34 characters.
+- `Thumb.tsx`: larger `textSize` tiers; the Bold layout measures the real text (`fitSize` = `fitByMeasure`) and fills the frame up to 250 px; the no-photo Bold has no small context line any more; spotlight/paper/plate/alert/figure caps raised. Not verified here (no real render, `tsc` needs `npm install`): that the longest 30-character line fits in every layout; render a still before relying on it.

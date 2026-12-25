@@ -376,11 +376,31 @@ def clean_question(value) -> str:
     return text
 
 
+def dedupe_repeats(text: str) -> str:
+    """Say it once: a number or a word of 3+ letters that already appeared earlier in the line is dropped, so
+    "२५ टक्के मुंबईत २५ टक्के पाणीकपात" becomes "२५ टक्के मुंबईत पाणीकपात". Used for the thumbnail line only."""
+    seen: set[str] = set()
+    out: list[str] = []
+    for word in str(text or "").split():
+        key = word.strip(" .,;:!?-–—|\"“”")
+        if key and (len(key) >= 3 or re.search(r"[0-9०-९]", key)):
+            if key in seen:
+                continue
+            seen.add(key)
+        out.append(word)
+    return " ".join(out)
+
+
+THUMB_MAX_CHARS = 30
+THUMB_MAX_WORDS = 5
+
+
 def clean_thumb_text(value, source_text: str = "") -> str:
-    """The YouTube thumbnail line: 2 to 6 words, at most 34 characters, one focal idea. Digits come from the source only.
-    Anything else is dropped silently (the thumbnail then uses the hook headline): not worth a repair attempt."""
+    """The YouTube thumbnail line: 2 to 5 words, at most 30 characters, one focal idea, nothing said twice. Digits come
+    from the source only. Anything else is dropped silently (the thumbnail then uses the hook headline): not worth a repair attempt."""
     text = words_to_digits(re.sub(r"\s+", " ", str(value or "")).strip(" .,;:-–—|\"“”"))
-    if not text or len(text) > 34 or not 2 <= len(text.split()) <= 6:
+    text = dedupe_repeats(text)
+    if not text or len(text) > THUMB_MAX_CHARS or not 2 <= len(text.split()) <= THUMB_MAX_WORDS:
         return ""
     if "!" in text or text.count("?") > 1 or find_forbidden(text) or not tts_free_of_latin(text) or office_error(text):
         return ""

@@ -30,7 +30,9 @@ def short_text(text: str, max_words: int = MAX_WORDS, max_chars: int = MAX_CHARS
     """The thumbnail line. A headline that fits (8 words, 60 characters) is used WHOLE, because a cut like
     "फ्लॅटधारकांना मिळणार स्वतंत्र" says nothing. A longer text is cut at its last comma/colon/dash within the limits
     (a complete clause), else at the word limit. Never a dangling comma or full stop."""
-    clean = re.sub(r"\s+", " ", str(text or "")).strip()
+    from editorial_engine import dedupe_repeats
+
+    clean = dedupe_repeats(re.sub(r"\s+", " ", str(text or "")).strip())
     words = clean.split(" ")
     if len(words) <= max_words and len(clean) <= max_chars:
         return clean.strip(" ,.;:-–—") or clean

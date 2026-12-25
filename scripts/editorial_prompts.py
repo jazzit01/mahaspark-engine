@@ -153,11 +153,12 @@ F. Spell every name of a person, institution, place and scheme in Devanagari exa
   that nobody could mistake it for another story. It must make the reader want to know more through
   substance, never through teasing; it must promise nothing the story does not deliver. It is a statement: no
   question mark, no exclamation mark, no emoji, no hashtags, no quotation marks, no full stop, no "धक्कादायक".
-- "thumb_text": the line printed on the YouTube thumbnail: 2 to 6 words, at most 34 characters, ONE focal idea that
-  makes a viewer stop scrolling, built only from verified facts (the decision, the number, the consequence, or the
-  open question the story answers), for example "१ जानेवारीपासून भाडेवाढ" or "पुण्यात नायलॉन मांजावर बंदी". It is
-  NOT the title and not the hook repeated; a number is allowed only if it is in the source. No exclamation mark, at
-  most one question mark, no clickbait wording, no English letters.
+- "thumb_text": the line printed on the YouTube thumbnail in HUGE letters, read in a split second by someone scrolling:
+  2 to 5 words, at most 30 characters, ONE punchy focal idea (the decision, the one number, the consequence for the
+  viewer), built only from verified facts, for example "मुंबईत २५% पाणीकपात", "१ जानेवारीपासून भाडेवाढ" or "पुण्यात नायलॉन मांजावर बंदी". Use
+  a number AT MOST ONCE and never repeat a word or a number inside the line (wrong: "२५ टक्के मुंबईत २५ टक्के पाणीकपात").
+  Cut every filler word: no "आता", "जाणून घ्या", no full sentence. It is NOT the title and not the hook repeated; a number is allowed only if it
+  is in the source. No exclamation mark, at most one question mark, no clickbait wording, no English letters.
 - "engagement_question": ONE short Marathi question (at most 80 characters, ending with "?") that makes viewers comment,
   about the decision or situation in this story, for example "तुम्हाला ही भाडेवाढ योग्य वाटते का?". Neutral: never
   take a side, never ask who is guilty, never mock a victim; for a death, accident or crime ask about the remedy
@@ -208,7 +209,7 @@ Context lines that are not backed by the source are dropped automatically. Repor
 
 Before you answer, silently re-check: each scene has a filmable visual_query; public_figure is empty unless the rules above allow it; every fact is in the source; every number in a headline or
 description appears in the source; "tts_text" has no digits, Latin letters or symbols; no forbidden
-phrase appears anywhere; the hook is 8 to 12 words and leads with the strongest fact or the consequence for the viewer's own city or wallet (never a greeting or "आज..." opener); social_title opens with the searchable subject; thumb_text is 2 to 6 words.
+phrase appears anywhere; the hook is 8 to 12 words and leads with the strongest fact or the consequence for the viewer's own city or wallet (never a greeting or "आज..." opener); social_title opens with the searchable subject; thumb_text is 2 to 5 words, at most 30 characters, no number or word twice.
 """.strip()
 
 
