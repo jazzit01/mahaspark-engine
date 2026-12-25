@@ -52,6 +52,11 @@ def check_youtube() -> bool:
     if "youtube" not in scopes:
         return line(False, "YouTube scope", f"the token has scopes '{scopes}', it needs https://www.googleapis.com/auth/youtube.upload")
     line(True, "YouTube refresh token", f"valid, scope: {scopes.replace('https://www.googleapis.com/auth/', '')}")
+    granted = scopes.split()
+    if "https://www.googleapis.com/auth/youtube" in granted or "https://www.googleapis.com/auth/youtube.force-ssl" in granted:
+        line(True, "YouTube playlists", "the token may create weekly playlists")
+    else:
+        print("⚠️  YouTube playlists: the token is upload-only, so no weekly playlists. Run scripts/get_youtube_token.py again and save the new YOUTUBE_REFRESH_TOKEN.")
     chan = requests.get("https://www.googleapis.com/youtube/v3/channels", params={"part": "snippet", "mine": "true"},
                         headers={"Authorization": f"Bearer {token}"}, timeout=20)
     if chan.status_code == 200 and chan.json().get("items"):

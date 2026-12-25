@@ -1,7 +1,7 @@
 """Upload a finished video to YouTube with the Data API (resumable upload, plain ``requests``).
 
 Credentials come from the environment only: ``YOUTUBE_CLIENT_ID``, ``YOUTUBE_CLIENT_SECRET`` and
-``YOUTUBE_REFRESH_TOKEN`` (an OAuth refresh token with the ``youtube.upload`` scope). ``YOUTUBE_PRIVACY`` is
+``YOUTUBE_REFRESH_TOKEN`` (an OAuth refresh token with the ``youtube`` scope; ``youtube.upload`` alone still uploads but cannot make playlists). ``YOUTUBE_PRIVACY`` is
 ``private`` (default), ``unlisted`` or ``public``. API projects that Google has not audited can only upload private
 videos; the video is still uploaded and can be made public by hand in YouTube Studio.
 """
@@ -17,6 +17,8 @@ from config import get_env_value
 
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 UPLOAD_URL = "https://www.googleapis.com/upload/youtube/v3/videos"
+PLAYLISTS_URL = "https://www.googleapis.com/youtube/v3/playlists"
+PLAYLIST_ITEMS_URL = "https://www.googleapis.com/youtube/v3/playlistItems"
 CHUNK_BYTES = 8 * 1024 * 1024
 MAX_TITLE, MAX_DESCRIPTION, MAX_TAGS_CHARS = 100, 5000, 450
 PRIVACY_VALUES = ("private", "unlisted", "public")
@@ -81,13 +83,15 @@ def allowed_upload(long_done: int, short_done: int, short: bool, limit: int | No
     return total + owed_to_long < limit
 
 
-def build_reel_description(story: dict, short: bool = False) -> str:
+def build_reel_description(story: dict, short: bool = False, playlist_url: str = "") -> str:
     five = story.get("five_w_one_h") or {}
     import promo
 
     import captions
 
     lines = [captions.build(story, "youtube", hashtags=False), ""]  # headline, summary, question, share/follow, the book
+    if playlist_url:
+        lines += ["▶️ या आठवड्यातील सर्व बातम्या:", playlist_url, ""]  # keeps a viewer on the channel (the weekly playlist)
     if five.get("what"):
         lines += ["📰 मुख्य मुद्दा", f"• {five['what']}", ""]
     credits = story.get("media_credits") or []
@@ -260,4 +264,104 @@ def set_thumbnail(video_url: str, image_path: Path) -> bool:
     )
     if resp.status_code != 200:
         print(f"⚠️ Thumbnail not set: HTTP {resp.status_code} {resp.text[:160]}")
+    return resp.status_code == 200
+
+
+# ----- weekly playlists (keep viewers on the channel) ---------------------------------------------------------------
+
+PLAYLIST_SCOPE_HINT = (
+    "The YouTube token has no playlist permission. Run scripts/get_youtube_token.py again (it now asks for "
+    "'Manage your YouTube account') and save the new YOUTUBE_REFRESH_TOKEN secret."
+)
+MARATHI_MONTHS = ["जानेवारी", "फेब्रुवारी", "मार्च", "एप्रिल", "मे", "जून", "जुलै", "ऑगस्ट", "सप्टेंबर", "ऑक्टोबर", "नोव्हेंबर", "डिसेंबर"]
+_PLAYLIST_CACHE: dict[str, str] = {}
+
+
+def playlists_enabled() -> bool:
+    """Every 16:9 video joins the playlist of its week (Monday to Sunday). YOUTUBE_PLAYLISTS=0 turns it off."""
+    return _flag("YOUTUBE_PLAYLISTS", "1")
+
+
+def week_title(day) -> str:
+    """Playlist title of the week (Monday-Sunday) that contains ``day``, Devanagari digits: आठवड्याच्या बातम्या · २२ ते २८ डिसेंबर."""
+    import datetime
+
+    monday = day - datetime.timedelta(days=day.weekday())
+    sunday = monday + datetime.timedelta(days=6)
+    digits = str.maketrans("0123456789", "०१२३४५६७८९")
+    first, last = str(monday.day).translate(digits), str(sunday.day).translate(digits)
+    if monday.month == sunday.month:
+        span = f"{first} ते {last} {MARATHI_MONTHS[sunday.month - 1]}"
+    else:
+        span = f"{first} {MARATHI_MONTHS[monday.month - 1]} ते {last} {MARATHI_MONTHS[sunday.month - 1]}"
+    return f"आठवड्याच्या बातम्या · {span}"
+
+
+def playlist_url(playlist_id: str) -> str:
+    return f"https://www.youtube.com/playlist?list={playlist_id}"
+
+
+def _api_error(resp) -> str:
+    text = resp.text[:200]
+    if resp.status_code == 403 and ("insufficientPermissions" in resp.text or "ACCESS_TOKEN_SCOPE_INSUFFICIENT" in resp.text):
+        return PLAYLIST_SCOPE_HINT
+    return f"HTTP {resp.status_code} {text}"
+
+
+def ensure_week_playlist(day) -> str | None:
+    """Id of the playlist for ``day``'s week: found by its title, else created (public unless videos are private).
+    Best effort: returns None (never raises) when the token lacks the permission or YouTube refuses."""
+    title = week_title(day)
+    if title in _PLAYLIST_CACHE:
+        return _PLAYLIST_CACHE[title]
+    try:
+        client_id, client_secret, refresh = credentials()
+        headers = {"Authorization": f"Bearer {access_token(client_id, client_secret, refresh)}"}
+        page = None
+        for _ in range(5):  # 50 playlists a page, 1 quota unit each
+            params = {"part": "snippet", "mine": "true", "maxResults": 50, **({"pageToken": page} if page else {})}
+            resp = requests.get(PLAYLISTS_URL, params=params, headers=headers, timeout=30)
+            if resp.status_code != 200:
+                print(f"⚠️ YouTube playlists could not be read: {_api_error(resp)}")
+                return None
+            body = resp.json()
+            for item in body.get("items", []):
+                if item.get("snippet", {}).get("title") == title:
+                    _PLAYLIST_CACHE[title] = item["id"]
+                    return item["id"]
+            page = body.get("nextPageToken")
+            if not page:
+                break
+        privacy = "private" if privacy_status() == "private" else "public"
+        made = requests.post(
+            PLAYLISTS_URL, params={"part": "snippet,status"}, headers=headers, timeout=30,
+            json={"snippet": {"title": title, "description": "MahaSpark: या आठवड्यातील मराठी बातम्या एका जागी. @MahaSparkOfficial", "defaultLanguage": "mr"},
+                  "status": {"privacyStatus": privacy}},
+        )
+        if made.status_code != 200 or not made.json().get("id"):
+            print(f"⚠️ YouTube playlist not created: {_api_error(made)}")
+            return None
+        _PLAYLIST_CACHE[title] = made.json()["id"]
+        print(f"📚 Created the weekly playlist: {title}")
+        return _PLAYLIST_CACHE[title]
+    except Exception as exc:  # noqa: BLE001 - a playlist is a nicety, never a reason to lose the video
+        print(f"⚠️ Weekly playlist skipped: {type(exc).__name__}: {str(exc)[:160]}")
+        return None
+
+
+def add_to_playlist(playlist_id: str, video_url: str) -> bool:
+    """Best effort: put the video into the playlist. True when YouTube accepted it."""
+    video_id = video_url.rsplit("v=", 1)[-1]
+    try:
+        client_id, client_secret, refresh = credentials()
+        token = access_token(client_id, client_secret, refresh)
+        resp = requests.post(
+            PLAYLIST_ITEMS_URL, params={"part": "snippet"}, headers={"Authorization": f"Bearer {token}"}, timeout=30,
+            json={"snippet": {"playlistId": playlist_id, "resourceId": {"kind": "youtube#video", "videoId": video_id}}},
+        )
+    except Exception as exc:  # noqa: BLE001
+        print(f"⚠️ Playlist add failed: {type(exc).__name__}: {str(exc)[:160]}")
+        return False
+    if resp.status_code != 200:
+        print(f"⚠️ Video not added to the playlist: {_api_error(resp)}")
     return resp.status_code == 200

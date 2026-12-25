@@ -4,7 +4,7 @@ import get_youtube_token as g
 def test_auth_url_asks_for_offline_upload_access():
     url = g.auth_url("id123", "http://127.0.0.1:5555")
     assert "client_id=id123" in url and "access_type=offline" in url and "prompt=consent" in url
-    assert "youtube.upload" in url and "127.0.0.1%3A5555" in url
+    assert "scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fyoutube&" in url and "127.0.0.1%3A5555" in url
 
 
 def test_exchange_needs_a_refresh_token(monkeypatch):

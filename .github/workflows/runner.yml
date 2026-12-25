@@ -128,6 +128,7 @@ jobs:
           YOUTUBE_UPLOAD_SHORTS: ${{ vars.YOUTUBE_UPLOAD_SHORTS }}  # 9:16 Shorts fill the daily budget; set to 0 to stop them
           YOUTUBE_MIN_LONG: ${{ vars.YOUTUBE_MIN_LONG }}  # uploads a day only 16:9 videos may use (default 2)
           YOUTUBE_DAILY_UPLOADS: ${{ vars.YOUTUBE_DAILY_UPLOADS }}
+          YOUTUBE_PLAYLISTS: ${{ vars.YOUTUBE_PLAYLISTS }}  # 0 = no weekly playlists
           YOUTUBE_SYNTHETIC_FLAG: ${{ vars.YOUTUBE_SYNTHETIC_FLAG }}
           # Stock footage per scene (free key from pexels.com/api). Unset = studio backgrounds only.
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
