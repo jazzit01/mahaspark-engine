@@ -125,6 +125,8 @@ jobs:
           PRODUCT_PRICE: ${{ vars.PRODUCT_PRICE }}
           PRODUCT_MRP: ${{ vars.PRODUCT_MRP }}
           YOUTUBE_UPLOAD_REELS: ${{ vars.YOUTUBE_UPLOAD_REELS }}
+          YOUTUBE_UPLOAD_SHORTS: ${{ vars.YOUTUBE_UPLOAD_SHORTS }}  # 9:16 Shorts upload only when this variable is 1
+          YOUTUBE_DAILY_UPLOADS: ${{ vars.YOUTUBE_DAILY_UPLOADS }}
           YOUTUBE_SYNTHETIC_FLAG: ${{ vars.YOUTUBE_SYNTHETIC_FLAG }}
           # Stock footage per scene (free key from pexels.com/api). Unset = studio backgrounds only.
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
