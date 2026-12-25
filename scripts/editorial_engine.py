@@ -391,16 +391,17 @@ def dedupe_repeats(text: str) -> str:
     return " ".join(out)
 
 
-THUMB_MAX_CHARS = 30
-THUMB_MAX_WORDS = 5
+THUMB_MAX_CHARS = 45
+THUMB_MIN_WORDS = 3
+THUMB_MAX_WORDS = 8
 
 
 def clean_thumb_text(value, source_text: str = "") -> str:
-    """The YouTube thumbnail line: 2 to 5 words, at most 30 characters, one focal idea, nothing said twice. Digits come
+    """The YouTube thumbnail line: 3 to 8 words, at most 45 characters, a complete natural phrase, nothing said twice. Digits come
     from the source only. Anything else is dropped silently (the thumbnail then uses the hook headline): not worth a repair attempt."""
     text = words_to_digits(re.sub(r"\s+", " ", str(value or "")).strip(" .,;:-–—|\"“”"))
     text = dedupe_repeats(text)
-    if not text or len(text) > THUMB_MAX_CHARS or not 2 <= len(text.split()) <= THUMB_MAX_WORDS:
+    if not text or len(text) > THUMB_MAX_CHARS or not THUMB_MIN_WORDS <= len(text.split()) <= THUMB_MAX_WORDS:
         return ""
     if "!" in text or text.count("?") > 1 or find_forbidden(text) or not tts_free_of_latin(text) or office_error(text):
         return ""

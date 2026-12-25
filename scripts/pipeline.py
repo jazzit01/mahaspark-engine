@@ -257,7 +257,7 @@ def reel_thumbnail_props(story: dict) -> dict:
     from editorial_engine import dedupe_repeats
     from thumbnails import short_text
 
-    text = story.get("thumb_text") or short_text(dedupe_repeats(scenes[0].get("headline", "")), max_words=5, max_chars=34)
+    text = story.get("thumb_text") or short_text(dedupe_repeats(scenes[0].get("headline", "")), max_words=8, max_chars=56)
     sub = scenes[1].get("description", "") if len(scenes) > 1 else ""
     # say a number once: if the headline already carries the figure (or the context line repeats a number of the
     # headline), the big gold figure / small context line is left out instead of showing "२५%" twice

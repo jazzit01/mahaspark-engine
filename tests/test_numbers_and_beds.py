@@ -279,10 +279,10 @@ def test_clean_thumb_text_keeps_short_sourced_lines_only():
     import editorial_engine as ee
 
     source = "पुण्यात १ जानेवारीपासून भाडेवाढ होणार आहे."
-    assert ee.clean_thumb_text("१ जानेवारीपासून भाडेवाढ", source) == "१ जानेवारीपासून भाडेवाढ"
+    assert ee.clean_thumb_text("१ जानेवारीपासून पुण्यात भाडेवाढ", source) == "१ जानेवारीपासून पुण्यात भाडेवाढ"
     assert ee.clean_thumb_text("९९ टक्के भाडेवाढ", source) == ""  # a number the source does not have
     assert ee.clean_thumb_text("भाडेवाढ", source) == ""  # one word
-    assert ee.clean_thumb_text("एवढी मोठी भाडेवाढ का होणार आहे पुण्यात", source) == ""  # too long
+    assert ee.clean_thumb_text("एवढी मोठी भाडेवाढ का होणार आहे पुण्यात आज सर्वांसाठी", source) == ""  # too long
     assert ee.clean_thumb_text("भाडेवाढ जाहीर!", source) == ""
     assert ee.clean_thumb_text("Pune fare hike", source) == ""
 
@@ -314,7 +314,8 @@ def test_thumbnail_never_says_a_number_twice_and_the_line_is_short():
     assert ee.dedupe_repeats("२५ टक्के मुंबईत २५ टक्के पाणीकपात") == "२५ टक्के मुंबईत पाणीकपात"
     source = "मुंबईत २५ टक्के पाणीकपात होणार आहे."
     assert ee.clean_thumb_text("२५ टक्के मुंबईत २५ टक्के पाणीकपात", source) == "२५ टक्के मुंबईत पाणीकपात"
-    assert ee.clean_thumb_text("मुंबईत खूप मोठी पाणीकपात आजपासून लागू", source) == ""  # 6 words
+    assert ee.clean_thumb_text("मुंबईत २५ टक्के पाणीकपात आजपासून लागू", source) == "मुंबईत २५ टक्के पाणीकपात आजपासून लागू"  # a full phrase of 6 words is fine
+    assert ee.clean_thumb_text("मुंबईत पाणीकपात", source) == ""  # 2 words: too thin to say what happened
     # the big gold figure is left out when the headline already carries it, and so is a context line repeating it
     story = {"thumb_text": "मुंबईत २५% पाणीकपात", "scenes": [
         {"headline": "मुंबईत २५% पाणीकपात", "description": "x"}, {"headline": "y", "description": "२५% कपात ५ दिवस"}]}
@@ -322,4 +323,4 @@ def test_thumbnail_never_says_a_number_twice_and_the_line_is_short():
     assert props["figure"] == "" and props["sub"] == ""
     # no thumb_text: the hook headline is repeat-free and at most 5 words
     story2 = {"scenes": [{"headline": "२५ टक्के मुंबईत २५ टक्के पाणीकपात लागू होणार आज", "description": ""}]}
-    assert len(pipeline.reel_thumbnail_props(story2)["headline"].split()) <= 5
+    assert len(pipeline.reel_thumbnail_props(story2)["headline"].split()) <= 8
