@@ -274,8 +274,11 @@ def render_reel_thumbnail(story: dict) -> Path | None:
 def upload_reel_to_youtube(queue, story: dict) -> str:
     """Best-effort YouTube upload of a 16:9 single-story video, within the daily limit (Shorts only if YOUTUBE_UPLOAD_SHORTS=1). Returns a Sheet note fragment."""
     short = is_short(story)
-    if not youtube_upload.reel_uploads_enabled() or (short and not youtube_upload.shorts_uploads_enabled()):
-        return ""
+    if not youtube_upload.reel_uploads_enabled():
+        return " - YouTube: skipped (reel uploads are switched off)"
+    if short and not youtube_upload.shorts_uploads_enabled():
+        print("⏭️ YouTube: this story became a 9:16 Short; Shorts are not uploaded automatically (YOUTUBE_UPLOAD_SHORTS=1 changes that).")
+        return " - YouTube: skipped (9:16 Short; only 16:9 videos upload)"  # visible in the Sheet, so a quiet day can be explained
     try:
         youtube_upload.credentials()
     except youtube_upload.YouTubeUnavailable:

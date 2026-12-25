@@ -42,7 +42,7 @@ def test_short_uploads_are_opt_in_and_skip_the_thumbnail(monkeypatch, tmp_path):
     note = pipeline.upload_reel_to_youtube(Q(), short)
     assert "YouTube: OK 2026-11-25" in note and "#Shorts" in calls["desc"] and "Shorts" in calls["tags"]
     monkeypatch.delenv("YOUTUBE_UPLOAD_SHORTS", raising=False)
-    assert pipeline.upload_reel_to_youtube(Q(), short) == ""
+    assert "skipped (9:16 Short" in pipeline.upload_reel_to_youtube(Q(), short)
 
 
 def test_daily_limit_and_bulletin_switch(monkeypatch):
