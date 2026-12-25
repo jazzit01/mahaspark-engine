@@ -168,7 +168,7 @@ def test_shorts_render_the_short_composition_and_skip_youtube():
     import pipeline
 
     assert pipeline.is_short({"format": "portrait"}) and not pipeline.is_short({"format": "landscape"}) and not pipeline.is_short({})
-    assert pipeline.upload_reel_to_youtube(object(), {"format": "portrait", "scenes": [{"headline": "x"}]}) == ""
+    assert pipeline.upload_reel_to_youtube(object(), {"format": "portrait", "scenes": [{"headline": "x"}]}) .startswith(" - YouTube: skipped")
 
 
 def test_reels_need_a_minute_but_other_callers_keep_the_old_minimum():
