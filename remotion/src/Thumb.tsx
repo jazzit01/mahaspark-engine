@@ -3,8 +3,9 @@ import {AbsoluteFill, Img, staticFile} from 'remotion';
 import {fontFamily} from './fonts';
 import {COLORS} from './bulletin/constants';
 import {fitByMeasure, makeCanvasMeasure} from './fitText';
+import {MOTIFS} from './thumbMotifs';
 
-export type ThumbStyle = 'bold' | 'question' | 'figure' | 'alert' | 'spotlight' | 'paper' | 'split' | 'countdown' | 'plate' | 'duotone';
+export type ThumbStyle = 'poster' | 'bold' | 'question' | 'figure' | 'alert' | 'spotlight' | 'paper' | 'split' | 'countdown' | 'plate' | 'duotone';
 
 export type ThumbProps = {
   /** The punchy line: at most about 5 words (a question or the hook), never the whole headline. */
@@ -16,6 +17,8 @@ export type ThumbProps = {
   /** The key figure, for example ₹१,२०० कोटी: the focal element of the 'figure' style. */
   figure?: string;
   photo?: {src: string} | null;
+  /** Key of the picture in thumbMotifs.ts (water, court, siren ...), chosen from the story text by scripts/thumbnails.py. */
+  motif?: string | null;
   style?: ThumbStyle;
   /** Hue rotation of the background so the variants (and the days) do not look alike. */
   hue?: number;
@@ -42,6 +45,10 @@ const Words: React.FC<{text: string; size: number}> = ({text, size}) => {
   const words = text.split(' ').filter(Boolean);
   const digit = words.findIndex((w) => /[0-9०-९]/.test(w));
   let key = digit;
+  if (digit >= 0 && digit + 1 < words.length) {
+    // a figure and its unit ("२५ टक्के") are one gold phrase that never breaks across two lines
+    words.splice(digit, 2, `${words[digit]}\u00A0${words[digit + 1]}`);
+  }
   if (key < 0) {
     key = 0;
     words.forEach((w, i) => {
@@ -290,8 +297,32 @@ const Duotone: React.FC<ThumbProps> = (props) => {
   );
 };
 
+
+/** News poster: the line in big white letters (one gold word) on the left, a bold picture of the topic on the right. */
+const Poster: React.FC<ThumbProps> = ({text, tag, figure, motif, hue = 0}) => {
+  const m = MOTIFS[motif || 'news'] ?? MOTIFS.news;
+  return (
+    <AbsoluteFill style={{fontFamily}}>
+      <Backdrop hue={hue} glowX="80%" />
+      <div style={{position: 'absolute', right: -10, top: 60, width: 640, height: 640, borderRadius: '50%', background: `radial-gradient(circle, ${m.accent}66 0%, ${m.accent}22 45%, transparent 70%)`}} />
+      <svg viewBox="0 0 400 400" style={{position: 'absolute', right: 44, top: 118, width: 470, height: 470, filter: 'drop-shadow(0 20px 40px rgba(0,0,0,0.55))'}} dangerouslySetInnerHTML={{__html: m.svg}} />
+      {figure ? (
+        <div style={{position: 'absolute', right: 34, top: 112, minWidth: 150, height: 150, padding: '0 26px', borderRadius: 80, background: `radial-gradient(circle at 35% 30%, #FFE08A, ${COLORS.gold} 62%, #C58A12)`, boxShadow: '0 0 50px rgba(245,196,81,0.6), 0 10px 30px rgba(0,0,0,0.5)', border: '6px solid #fff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1a1204', fontWeight: 800, fontSize: figure.length <= 4 ? 84 : figure.length <= 8 ? 56 : 42, lineHeight: 1.05, transform: 'rotate(6deg)'}}>{figure}</div>
+      ) : null}
+      <Logo />
+      <div style={{position: 'absolute', left: 56, top: 150, width: 690, bottom: 140, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 22}}>
+        <Words text={text} size={fitSize(text, 690, 400, 210, textSize(text, 'narrow'))} />
+        <div style={{width: 300, height: 16, background: COLORS.red, transform: 'skewX(-24deg)', boxShadow: '0 6px 20px rgba(225,29,46,0.5)'}} />
+      </div>
+      <Tag tag={tag} />
+    </AbsoluteFill>
+  );
+};
+
 export const MahaSparkThumbnail: React.FC<ThumbProps> = (props) => {
   switch (props.style) {
+    case 'poster':
+      return <Poster {...props} />;
     case 'question':
       return <Question {...props} />;
     case 'figure':

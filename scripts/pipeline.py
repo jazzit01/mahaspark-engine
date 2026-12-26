@@ -266,7 +266,11 @@ def reel_thumbnail_props(story: dict) -> dict:
         figure = ""
     if sub and nums(sub) & (nums(text) | nums(figure)):
         sub = ""
-    return {"headline": text, "tag": tag, "figure": figure, "photo": None, "sub": sub}
+    from thumbnails import motif_for
+
+    # the picture is chosen from everything the story says (title, thumbnail line, scene headlines), the headline first
+    about = " ".join([str(text), str(story.get("social_title", "")), *[str(sc.get("headline", "")) for sc in scenes]])
+    return {"headline": text, "tag": tag, "figure": figure, "photo": None, "sub": sub, "motif": motif_for(about, str(story.get("story_type") or ""))}
 
 
 def render_reel_thumbnail(story: dict) -> Path | None:
@@ -275,7 +279,7 @@ def render_reel_thumbnail(story: dict) -> Path | None:
         import thumbnails
 
         props = reel_thumbnail_props(story)
-        made = thumbnails.render_variants("reel", props["headline"], props["tag"], props["figure"], None, story.get("bg_hue", 0), name="reel", sub=props["sub"])
+        made = thumbnails.render_variants("reel", props["headline"], props["tag"], props["figure"], None, story.get("bg_hue", 0), name="reel", sub=props["sub"], motif=props["motif"])
         return made[0] if made else None
     except Exception as exc:  # noqa: BLE001
         print(f"⚠️ Reel thumbnail render failed: {exc}")

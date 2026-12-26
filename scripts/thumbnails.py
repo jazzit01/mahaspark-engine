@@ -20,7 +20,7 @@ STYLES = {  # first style is the one uploaded
     "explainer": ["spotlight", "question", "duotone", "split", "plate", "paper", "bold"],
     "quiz": ["question", "countdown", "alert", "split", "paper", "bold"],
     "bulletin": ["spotlight", "plate", "bold", "split", "duotone", "alert", "paper"],
-    "reel": ["bold", "figure", "countdown", "alert", "split", "paper"],
+    "reel": ["poster", "bold", "alert", "paper", "split"],  # poster = big line + a picture of the topic (thumbMotifs.ts)
 }
 HUE_STEPS = [0, 0, 0]  # one steady brand blue: random colour shifts per thumbnail looked unprofessional
 MAX_WORDS, MAX_CHARS = 8, 60  # a complete line: a headline is never cut in the middle of its meaning
@@ -64,9 +64,6 @@ def styles_for(kind: str, has_photo: bool, day: int | None = None, has_figure: b
     # Test & compare see different looks over time
     import datetime
 
-    if kind == "reel" and has_figure and not has_photo and "figure" in styles:
-        styles.remove("figure")
-        styles.insert(0, "figure")  # a real number (₹, %, count) is the strongest focal element a reel thumbnail can have
     first, rest = styles[:1], styles[1:]
     if rest:
         shift = (datetime.date.today().toordinal() if day is None else day) % len(rest)
@@ -74,8 +71,55 @@ def styles_for(kind: str, has_photo: bool, day: int | None = None, has_figure: b
     return first + rest
 
 
-def variant_props(style: str, text: str, tag: str = "", figure: str = "", photo: str | None = None, hue: int = 0, sub: str = "") -> dict:
+# The picture of the poster thumbnail: the first group whose stem occurs in the story text wins (specific before general).
+# The keys must match MOTIFS in remotion/src/thumbMotifs.ts (a test checks it).
+MOTIF_WORDS = (
+    ("court", ("न्यायालय", "कोर्ट", "न्यायाधीश", "खटला", "जामीन", "याचिका", "निकाल", "सर्वोच्च", "वकील", "शिक्षा")),
+    ("fire", ("आग", "आगी", "स्फोट", "भडका")),
+    ("siren", ("पोलीस", "पोलिस", "अटक", "गुन्हा", "गुन्हे", "खून", "हत्या", "हल्ला", "दरोडा", "फसवणूक", "चोरी", "बलात्कार", "तस्करी", "अपघात", "मृत्यू", "ठार")),
+    ("water", ("पाणी", "पाण्या", "पाणीकपात", "धरण", "टंचाई", "जलसाठा", "नळ", "जलवाहिनी", "तलाव")),
+    ("weather", ("पाऊस", "पावसा", "वादळ", "थंडी", "उष्णता", "तापमान", "हवामान", "पूरस्थिती", "महापूर", "अवकाळी", "चक्रीवादळ", "बर्फ")),
+    ("power", ("वीज", "भारनियमन", "महावितरण", "विद्युत", "वीजबिल")),
+    ("vote", ("निवडणूक", "मतदान", "उमेदवार", "महापालिका", "मतमोजणी", "प्रभाग", "जिल्हा परिषद")),
+    ("health", ("रुग्ण", "डॉक्टर", "रुग्णालय", "आरोग्य", "लस", "आजार", "गर्भवती", "गर्भपात", "डेंग्यू", "कोरोना", "औषध", "साथ", "उपचार")),
+    ("farm", ("शेतकरी", "शेती", "पीक", "कांदा", "कांद्या", "कापूस", "ऊस", "सोयाबीन", "हमीभाव", "कृषी", "खरीप", "रब्बी", "द्राक्ष")),
+    ("school", ("शाळा", "विद्यार्थी", "परीक्षा", "शिक्षक", "महाविद्यालय", "विद्यापीठ", "शिक्षण", "अभ्यासक्रम", "भरती")),
+    ("transport", ("मेट्रो", "रेल्वे", "लोकल", "रस्ता", "बस", "विमान", "वाहतूक", "महामार्ग", "एसटी", "टोल", "प्रवासी")),
+    ("trophy", ("क्रिकेट", "सामना", "खेळाडू", "आयपीएल", "कबड्डी", "फुटबॉल", "स्पर्धा", "विजेता", "पदक", "कुस्ती")),
+    ("money", ("रुपये", "कोटी", "भाव", "दर", "दरवाढ", "महागाई", "सोने", "चांदी", "शेअर", "बाजार", "भाडेवाढ", "पगार", "अनुदान", "करवाढ", "बँक", "कर्ज", "वेतन", "बजेट", "अर्थसंकल्प")),
+    ("building", ("इमारत", "घर", "फ्लॅट", "रेरा", "म्हाडा", "बांधकाम", "झोपडपट्टी", "पुनर्विकास", "सोसायटी", "मालमत्ता")),
+    ("document", ("शासन निर्णय", "जीआर", "योजना", "परिपत्रक", "अध्यादेश", "अधिसूचना", "मंत्रिमंडळ", "मान्यता", "मंजुरी", "नियम", "आदेश")),
+    ("globe", ("अमेरिका", "चीन", "पाकिस्तान", "रशिया", "युक्रेन", "इस्रायल", "जागतिक", "ट्रम्प", "युद्ध", "आंतरराष्ट्रीय", "संयुक्त राष्ट्र")),
+)
+MOTIF_KEYS = tuple(key for key, _ in MOTIF_WORDS) + ("news",)
+KIND_MOTIF = {"crime": "siren", "weather": "weather", "sports": "trophy", "business": "money", "health": "health",
+              "politics": "vote", "government": "document", "world": "globe", "agri": "farm"}
+
+
+def _has_word(tokens: list[str], text: str, stem: str) -> bool:
+    """A stem matches a whole Marathi word plus a normal ending (पाणी -> पाण्याची is a different spelling and is listed separately):
+    stems of 4+ letters may carry a suffix of up to 6 letters, shorter stems only 2, so "कर" does not fire on "करणार"."""
+    if " " in stem:
+        return stem in text
+    room = 6 if len(stem) >= 4 else 2
+    return any(t.startswith(stem) and len(t) - len(stem) <= room for t in tokens)
+
+
+def motif_for(text: str, story_kind: str = "") -> str:
+    """The picture for the poster thumbnail, deterministic: the first group (in MOTIF_WORDS order) with a word in the text,
+    else the picture of the story kind, else the megaphone ("news")."""
+    haystack = str(text or "")
+    tokens = re.findall(r"[\u0900-\u097F]+", haystack)
+    for key, words in MOTIF_WORDS:
+        if any(_has_word(tokens, haystack, w) for w in words):
+            return key
+    return KIND_MOTIF.get(story_kind, "news")
+
+
+def variant_props(style: str, text: str, tag: str = "", figure: str = "", photo: str | None = None, hue: int = 0, sub: str = "",
+                  motif: str = "") -> dict:
     return {
+        "motif": motif if motif in MOTIF_KEYS else motif_for(text),
         "sub": re.sub(r"\s+", " ", str(sub or "")).strip()[:90] or None,
         "text": short_text(text),
         "tag": tag or None,
@@ -87,12 +131,12 @@ def variant_props(style: str, text: str, tag: str = "", figure: str = "", photo:
 
 
 def render_variants(kind: str, text: str, tag: str = "", figure: str = "", photo: str | None = None, base_hue: int = 0,
-                    name: str | None = None, count: int = 3, sub: str = "") -> list[Path]:
+                    name: str | None = None, count: int = 3, sub: str = "", motif: str = "") -> list[Path]:
     """Render up to ``count`` variants; returns the paths that were made (first = the one to upload). Never raises."""
     THUMB_DIR.mkdir(parents=True, exist_ok=True)
     made: list[Path] = []
     for style, step in list(zip(styles_for(kind, bool(photo), has_figure=bool(figure)), HUE_STEPS))[:count]:
-        props = variant_props(style, text, tag, figure, photo, step, sub)
+        props = variant_props(style, text, tag, figure, photo, step, sub, motif)
         props_file = PUBLIC_DIR / f"thumb_{style}.json"
         out = THUMB_DIR / f"{name or kind}-{style}.jpg"
         try:

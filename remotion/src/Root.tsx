@@ -143,7 +143,7 @@ export const RemotionRoot: React.FC = () => {
         height={THUMB_H}
         fps={FPS}
         durationInFrames={1}
-        defaultProps={{text: 'पाणी योजना मंजूर?', tag: 'समजून घ्या', figure: '₹१,२०० कोटी', photo: null, style: 'bold' as const, hue: 0}}
+        defaultProps={{text: 'पाणी योजना मंजूर?', tag: 'समजून घ्या', figure: '', motif: 'water', photo: null, style: 'poster' as const, hue: 0}}
       />
 
       {/* YouTube thumbnail still for the bulletin: rendered with --props=public/bulletin_thumb.json. */}

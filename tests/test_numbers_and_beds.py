@@ -300,13 +300,6 @@ def test_generic_title_and_greeting_hook_are_repaired():
         ee.copy_problems(good, "आजच्या मंत्रिमंडळ बैठकीत निर्णय झाला.")
 
 
-def test_a_reel_with_a_figure_gets_the_figure_thumbnail_first():
-    import thumbnails
-
-    assert thumbnails.styles_for("reel", False, day=1, has_figure=True)[0] == "figure"
-    assert thumbnails.styles_for("reel", False, day=1)[0] == "bold"
-
-
 def test_thumbnail_never_says_a_number_twice_and_the_line_is_short():
     import editorial_engine as ee
     import pipeline
@@ -324,3 +317,21 @@ def test_thumbnail_never_says_a_number_twice_and_the_line_is_short():
     # no thumb_text: the hook headline is repeat-free and at most 5 words
     story2 = {"scenes": [{"headline": "२५ टक्के मुंबईत २५ टक्के पाणीकपात लागू होणार आज", "description": ""}]}
     assert len(pipeline.reel_thumbnail_props(story2)["headline"].split()) <= 8
+
+
+def test_poster_thumbnail_is_first_for_reels_and_picks_a_matching_picture():
+    import re
+    import thumbnails
+
+    assert thumbnails.styles_for("reel", False, day=1)[0] == "poster"
+    assert thumbnails.styles_for("reel", False, day=1, has_figure=True)[0] == "poster"  # the overlapping figure layout is no longer first
+    assert thumbnails.motif_for("मुंबई उच्च न्यायालय गर्भवती महिलेला गर्भपाताची परवानगी") == "court"
+    assert thumbnails.motif_for("मुंबईत २५ टक्के पाणी कपात") == "water"
+    assert thumbnails.motif_for("कांद्याला हमीभाव") == "farm"
+    assert thumbnails.motif_for("तो करणार आहे आगामी दरम्यान करून") == "news"  # short stems never fire inside other words
+    assert thumbnails.motif_for("काहीतरी वेगळे", "crime") == "siren" and thumbnails.motif_for("काहीतरी वेगळे") == "news"
+    assert thumbnails.variant_props("poster", "पाणी कपात")["motif"] == "water"
+    # every picture the Python side can name exists in the TypeScript file, and the other way round
+    ts = open("remotion/src/thumbMotifs.ts", encoding="utf-8").read()
+    in_ts = set(re.findall(r"^  (\w+): \{accent:", ts, re.M))
+    assert in_ts == set(thumbnails.MOTIF_KEYS)
