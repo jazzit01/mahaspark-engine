@@ -116,19 +116,39 @@ def motif_for(text: str, story_kind: str = "") -> str:
     return KIND_MOTIF.get(story_kind, "news")
 
 
-ANCHOR_FILE = "anchor/anchor.png"
+ANCHOR_DIR = "anchor"
+# the anchor's four expressions (cut-out PNGs in remotion/public/anchor/): navy shirt = serious/neutral, mustard = surprised,
+# green = happy/smiling, maroon = concerned
+ANCHOR_EXPRESSIONS = ("serious", "surprised", "smiling", "concerned")
+ANCHOR_BY_MOOD = {"upbeat": "smiling", "serious": "concerned", "breaking": "surprised", "crime": "serious", "neutral": "serious"}
+# a breaking story of these kinds is a tragedy or an alert, not a surprise: the anchor looks concerned
+CONCERNED_KINDS = ("crime", "weather", "health")
 
 
-def anchor_src() -> str | None:
-    """The channel's anchor (cut-out PNG in remotion/public/anchor/) for the poster style; None when the file is missing."""
-    return ANCHOR_FILE if (PUBLIC_DIR / ANCHOR_FILE).exists() else None
+def anchor_for(mood: str = "", story_type: str = "") -> str:
+    """Which expression the anchor wears, from the story's audio_mood (the model's reading of the story) and its kind.
+    Deaths/suicides -> concerned; breaking -> surprised (concerned for crime/weather/health); wins and welfare -> smiling;
+    crime, administrative and everything else -> serious/neutral."""
+    mood = str(mood or "").lower()
+    if mood == "breaking" and story_type in CONCERNED_KINDS:
+        return "concerned"
+    return ANCHOR_BY_MOOD.get(mood, "serious")
+
+
+def anchor_src(expression: str = "serious") -> str | None:
+    """Path (inside remotion/public) of the anchor cut-out for an expression; falls back to serious, None when no file exists."""
+    for name in (expression, "serious"):
+        rel = f"{ANCHOR_DIR}/{name}.png"
+        if name in ANCHOR_EXPRESSIONS and (PUBLIC_DIR / rel).exists():
+            return rel
+    return None
 
 
 def variant_props(style: str, text: str, tag: str = "", figure: str = "", photo: str | None = None, hue: int = 0, sub: str = "",
-                  motif: str = "") -> dict:
+                  motif: str = "", anchor: str = "serious") -> dict:
     return {
         "motif": motif if motif in MOTIF_KEYS else motif_for(text),
-        "anchor": anchor_src() if style == "poster" else None,
+        "anchor": anchor_src(anchor) if style == "poster" else None,
         "sub": re.sub(r"\s+", " ", str(sub or "")).strip()[:90] or None,
         "text": short_text(text),
         "tag": tag or None,
@@ -140,12 +160,12 @@ def variant_props(style: str, text: str, tag: str = "", figure: str = "", photo:
 
 
 def render_variants(kind: str, text: str, tag: str = "", figure: str = "", photo: str | None = None, base_hue: int = 0,
-                    name: str | None = None, count: int = 3, sub: str = "", motif: str = "") -> list[Path]:
+                    name: str | None = None, count: int = 3, sub: str = "", motif: str = "", anchor: str = "serious") -> list[Path]:
     """Render up to ``count`` variants; returns the paths that were made (first = the one to upload). Never raises."""
     THUMB_DIR.mkdir(parents=True, exist_ok=True)
     made: list[Path] = []
     for style, step in list(zip(styles_for(kind, bool(photo), has_figure=bool(figure)), HUE_STEPS))[:count]:
-        props = variant_props(style, text, tag, figure, photo, step, sub, motif)
+        props = variant_props(style, text, tag, figure, photo, step, sub, motif, anchor)
         props_file = PUBLIC_DIR / f"thumb_{style}.json"
         out = THUMB_DIR / f"{name or kind}-{style}.jpg"
         try:

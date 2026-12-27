@@ -19,7 +19,7 @@ export type ThumbProps = {
   photo?: {src: string} | null;
   /** Key of the picture in thumbMotifs.ts (water, court, siren ...), chosen from the story text by scripts/thumbnails.py. */
   motif?: string | null;
-  /** Cut-out anchor PNG (public/anchor/anchor.png) for the poster style; none = the picture alone. */
+  /** Cut-out anchor PNG for the poster style (public/anchor/<expression>.png, chosen from the story's mood by scripts/thumbnails.py); none = the picture alone. */
   anchor?: string | null;
   style?: ThumbStyle;
   /** Hue rotation of the background so the variants (and the days) do not look alike. */
@@ -320,7 +320,7 @@ const Poster: React.FC<ThumbProps> = ({text, tag, figure, motif, anchor, hue = 0
       if (w.length > words[key].length) key = i;
     });
   }
-  const size = fitSize(words.join(' '), textW, 400, 190, textSize(text, 'narrow'));
+  const size = fitSize(words.join(' '), textW, 370, 190, textSize(text, 'narrow'));
   return (
     <AbsoluteFill style={{fontFamily, background: `linear-gradient(120deg, #060d22 0%, ${COLORS.bgTop} 55%, #07112b 100%)`}}>
       <AbsoluteFill style={{filter: hue ? `hue-rotate(${hue}deg)` : undefined}}>
@@ -328,14 +328,14 @@ const Poster: React.FC<ThumbProps> = ({text, tag, figure, motif, anchor, hue = 0
         <div style={{position: 'absolute', right: -80, top: 40, width: 820, height: 820, borderRadius: '50%', background: `radial-gradient(circle, ${m.accent}80 0%, transparent 66%)`}} />
       </AbsoluteFill>
       <svg viewBox="0 0 400 400" style={{position: 'absolute', right: anchor ? -30 : 44, top: anchor ? 120 : 118, width: anchor ? 400 : 470, height: anchor ? 400 : 470, filter: `saturate(0.8) contrast(1.05) drop-shadow(0 0 30px ${m.accent}b3) drop-shadow(0 20px 30px rgba(0,0,0,0.6))`}} dangerouslySetInnerHTML={{__html: softSvg(m.svg)}} />
-      {anchor ? <Img src={staticFile(anchor)} style={{position: 'absolute', right: 100, bottom: 0, height: 712, filter: 'contrast(1.04) saturate(1.05) drop-shadow(-14px 0 28px rgba(0,0,0,0.45))'}} /> : null}
+      {anchor ? <Img src={staticFile(anchor)} style={{position: 'absolute', right: 90, bottom: 0, height: 690, filter: 'contrast(1.04) saturate(1.05) drop-shadow(-14px 0 28px rgba(0,0,0,0.45))'}} /> : null}
       {/* darkens the left so the headline is readable where the anchor's sleeve reaches it, and the bottom edge */}
       <AbsoluteFill style={{background: 'linear-gradient(90deg, rgba(3,7,20,0.9) 0%, rgba(3,7,20,0.45) 34%, transparent 50%), linear-gradient(0deg, rgba(2,5,14,0.65) 0, transparent 16%)'}} />
       {figure ? (
         <div style={{position: 'absolute', right: 40, top: 40, minWidth: 130, height: 130, padding: '0 24px', borderRadius: 70, background: `radial-gradient(circle at 35% 30%, #FFE08A, ${COLORS.gold} 62%, #C58A12)`, boxShadow: '0 0 40px rgba(245,196,81,0.55), 0 10px 30px rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1a1204', fontWeight: 800, fontSize: figure.length <= 4 ? 72 : figure.length <= 8 ? 48 : 36, lineHeight: 1.05, transform: 'rotate(6deg)'}}>{figure}</div>
       ) : null}
       <Logo />
-      <div style={{position: 'absolute', left: 56, top: 140, width: textW, bottom: 60, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 22}}>
+      <div style={{position: 'absolute', left: 56, top: 150, width: textW, bottom: 60, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 22}}>
         {tag ? (
           <div style={{alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: 14, height: 46, padding: '0 24px 0 0', background: 'rgba(225,29,46,0.92)', color: COLORS.white, fontWeight: 800, fontSize: 30, clipPath: 'polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%)'}}>
             <span style={{display: 'block', width: 9, height: 46, background: COLORS.gold}} />

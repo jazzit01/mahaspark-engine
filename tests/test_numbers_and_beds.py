@@ -337,11 +337,18 @@ def test_poster_thumbnail_is_first_for_reels_and_picks_a_matching_picture():
     assert in_ts == set(thumbnails.MOTIF_KEYS)
 
 
-def test_poster_thumbnail_carries_the_anchor_cutout():
+def test_poster_thumbnail_carries_the_anchor_cutout_for_the_story_mood():
     import thumbnails
-    assert (thumbnails.PUBLIC_DIR / thumbnails.ANCHOR_FILE).exists()  # the committed cut-out PNG
-    assert thumbnails.variant_props("poster", "पाणी कपात")["anchor"] == thumbnails.ANCHOR_FILE
-    assert thumbnails.variant_props("bold", "पाणी कपात")["anchor"] is None  # only the poster style draws her
     from PIL import Image
-    im = Image.open(thumbnails.PUBLIC_DIR / thumbnails.ANCHOR_FILE)
-    assert im.mode == "RGBA" and im.getchannel("A").getextrema()[0] == 0  # real transparent background
+
+    for name in thumbnails.ANCHOR_EXPRESSIONS:  # the four committed cut-outs, real transparency
+        im = Image.open(thumbnails.PUBLIC_DIR / thumbnails.ANCHOR_DIR / f"{name}.png")
+        assert im.mode == "RGBA" and im.getchannel("A").getextrema()[0] == 0
+    assert set(thumbnails.ANCHOR_BY_MOOD.values()) <= set(thumbnails.ANCHOR_EXPRESSIONS)
+    f = thumbnails.anchor_for
+    assert f("upbeat") == "smiling" and f("serious") == "concerned" and f("neutral") == "serious" and f("") == "serious"
+    assert f("crime") == "serious" and f("breaking", "politics") == "surprised"
+    assert f("breaking", "crime") == f("breaking", "weather") == "concerned"  # a tragedy is not a surprise
+    assert thumbnails.variant_props("poster", "पाणी कपात", anchor="smiling")["anchor"] == "anchor/smiling.png"
+    assert thumbnails.variant_props("poster", "पाणी कपात", anchor="nonsense")["anchor"] == "anchor/serious.png"
+    assert thumbnails.variant_props("bold", "पाणी कपात")["anchor"] is None  # only the poster style draws her
