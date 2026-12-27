@@ -309,7 +309,7 @@ const softSvg = (svg: string): string => svg.replace(/stroke="#fff"/g, 'stroke="
  */
 const Poster: React.FC<ThumbProps> = ({text, tag, figure, motif, anchor, hue = 0}) => {
   const m = MOTIFS[motif || 'news'] ?? MOTIFS.news;
-  const textW = anchor ? 600 : 690;
+  const textW = anchor ? 600 : 700;
   const words = text.split(' ').filter(Boolean);
   const digit = words.findIndex((w) => /[0-9०-९]/.test(w));
   if (digit >= 0 && digit + 1 < words.length) words.splice(digit, 2, `${words[digit]}\u00A0${words[digit + 1]}`);
@@ -327,7 +327,7 @@ const Poster: React.FC<ThumbProps> = ({text, tag, figure, motif, anchor, hue = 0
         <div style={{position: 'absolute', right: -220, top: -260, width: 1100, height: 1100, background: `repeating-conic-gradient(from 200deg at 55% 50%, ${m.accent}38 0deg 6deg, transparent 6deg 18deg)`, WebkitMaskImage: 'radial-gradient(circle at 55% 50%, #000 0, transparent 62%)', opacity: 0.5}} />
         <div style={{position: 'absolute', right: -80, top: 40, width: 820, height: 820, borderRadius: '50%', background: `radial-gradient(circle, ${m.accent}80 0%, transparent 66%)`}} />
       </AbsoluteFill>
-      <svg viewBox="0 0 400 400" style={{position: 'absolute', right: anchor ? -30 : 44, top: anchor ? 120 : 118, width: anchor ? 400 : 470, height: anchor ? 400 : 470, filter: `saturate(0.8) contrast(1.05) drop-shadow(0 0 30px ${m.accent}b3) drop-shadow(0 20px 30px rgba(0,0,0,0.6))`}} dangerouslySetInnerHTML={{__html: softSvg(m.svg)}} />
+      <svg viewBox="0 0 400 400" style={{position: 'absolute', right: anchor ? -30 : 20, top: anchor ? 120 : 70, width: anchor ? 400 : 580, height: anchor ? 400 : 580, filter: `saturate(0.8) contrast(1.05) drop-shadow(0 0 30px ${m.accent}b3) drop-shadow(0 20px 30px rgba(0,0,0,0.6))`}} dangerouslySetInnerHTML={{__html: softSvg(m.svg)}} />
       {anchor ? <Img src={staticFile(anchor)} style={{position: 'absolute', right: 90, bottom: 0, height: 690, filter: 'contrast(1.04) saturate(1.05) drop-shadow(-14px 0 28px rgba(0,0,0,0.45))'}} /> : null}
       {/* darkens the left so the headline is readable where the anchor's sleeve reaches it, and the bottom edge */}
       <AbsoluteFill style={{background: 'linear-gradient(90deg, rgba(3,7,20,0.9) 0%, rgba(3,7,20,0.45) 34%, transparent 50%), linear-gradient(0deg, rgba(2,5,14,0.65) 0, transparent 16%)'}} />

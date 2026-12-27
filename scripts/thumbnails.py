@@ -120,23 +120,37 @@ ANCHOR_DIR = "anchor"
 # the anchor's four expressions (cut-out PNGs in remotion/public/anchor/): navy shirt = serious/neutral, mustard = surprised,
 # green = happy/smiling, maroon = concerned
 ANCHOR_EXPRESSIONS = ("serious", "surprised", "smiling", "concerned")
-ANCHOR_BY_MOOD = {"upbeat": "smiling", "serious": "concerned", "breaking": "surprised", "crime": "serious", "neutral": "serious"}
+ANCHOR_BY_MOOD = {"upbeat": "smiling", "breaking": "surprised", "crime": "serious", "neutral": "serious"}
 # a breaking story of these kinds is a tragedy or an alert, not a surprise: the anchor looks concerned
 CONCERNED_KINDS = ("crime", "weather", "health")
+# death and suicide news never shows the anchor (owner rule): audio_mood "serious" means exactly that, and these words catch a
+# death inside a story the model labelled breaking/crime (a fire with victims). Whole words only: बळी must not fire on बळीराजा.
+DEATH_WORDS = ("मृत्यू", "मृत्यु", "मृत", "मृतांच", "मृतांना", "मृतदेह", "आत्महत्या", "आत्महत्येच", "ठार", "निधन", "बळी", "जीव गमाव", "प्राण गमाव")
 
 
-def anchor_for(mood: str = "", story_type: str = "") -> str:
-    """Which expression the anchor wears, from the story's audio_mood (the model's reading of the story) and its kind.
-    Deaths/suicides -> concerned; breaking -> surprised (concerned for crime/weather/health); wins and welfare -> smiling;
-    crime, administrative and everything else -> serious/neutral."""
+def is_death_story(text: str = "") -> bool:
+    haystack = str(text or "")
+    tokens = re.findall(r"[\u0900-\u097F]+", haystack)
+    return any(_has_word(tokens, haystack, w) for w in DEATH_WORDS)
+
+
+def anchor_for(mood: str = "", story_type: str = "", text: str = "") -> str:
+    """Which expression the anchor wears, from the story's audio_mood and kind; "" = no anchor at all (death and suicide news:
+    the thumbnail is the headline and a picture only). Breaking -> surprised (concerned for crime/weather/health), wins and
+    welfare -> smiling, crime, administrative and everything else -> serious/neutral."""
     mood = str(mood or "").lower()
+    if mood == "serious" or is_death_story(text):
+        return ""
     if mood == "breaking" and story_type in CONCERNED_KINDS:
         return "concerned"
     return ANCHOR_BY_MOOD.get(mood, "serious")
 
 
 def anchor_src(expression: str = "serious") -> str | None:
-    """Path (inside remotion/public) of the anchor cut-out for an expression; falls back to serious, None when no file exists."""
+    """Path (inside remotion/public) of the anchor cut-out for an expression; "" = no anchor (None); an unknown name falls back
+    to serious, None when no file exists."""
+    if not expression:
+        return None
     for name in (expression, "serious"):
         rel = f"{ANCHOR_DIR}/{name}.png"
         if name in ANCHOR_EXPRESSIONS and (PUBLIC_DIR / rel).exists():

@@ -346,7 +346,11 @@ def test_poster_thumbnail_carries_the_anchor_cutout_for_the_story_mood():
         assert im.mode == "RGBA" and im.getchannel("A").getextrema()[0] == 0
     assert set(thumbnails.ANCHOR_BY_MOOD.values()) <= set(thumbnails.ANCHOR_EXPRESSIONS)
     f = thumbnails.anchor_for
-    assert f("upbeat") == "smiling" and f("serious") == "concerned" and f("neutral") == "serious" and f("") == "serious"
+    assert f("upbeat") == "smiling" and f("neutral") == "serious" and f("") == "serious"
+    # death and suicide news: no anchor at all (mood "serious", or a death word in a story labelled something else)
+    assert f("serious") == "" and f("breaking", "crime", "मुंबईत आगीत तिघांचा मृत्यू") == "" and f("neutral", "", "विद्यार्थ्याची आत्महत्या") == ""
+    assert f("neutral", "", "बळीराजासाठी नवी योजना") == "serious" and f("upbeat", "", "अमृत महोत्सव साजरा") == "smiling"  # no false alarms
+    assert thumbnails.variant_props("poster", "आगीत तिघांचा मृत्यू", anchor="")["anchor"] is None
     assert f("crime") == "serious" and f("breaking", "politics") == "surprised"
     assert f("breaking", "crime") == f("breaking", "weather") == "concerned"  # a tragedy is not a surprise
     assert thumbnails.variant_props("poster", "पाणी कपात", anchor="smiling")["anchor"] == "anchor/smiling.png"

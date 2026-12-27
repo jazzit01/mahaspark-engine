@@ -271,7 +271,7 @@ def reel_thumbnail_props(story: dict) -> dict:
     # the picture is chosen from everything the story says (title, thumbnail line, scene headlines), the headline first
     about = " ".join([str(text), str(story.get("social_title", "")), *[str(sc.get("headline", "")) for sc in scenes]])
     return {"headline": text, "tag": tag, "figure": figure, "photo": None, "sub": sub, "motif": motif_for(about, str(story.get("story_type") or "")),
-            "anchor": anchor_for(str(story.get("audio_mood") or ""), str(story.get("story_type") or ""))}
+            "anchor": anchor_for(str(story.get("audio_mood") or ""), str(story.get("story_type") or ""), about)}
 
 
 def render_reel_thumbnail(story: dict) -> Path | None:
