@@ -116,10 +116,19 @@ def motif_for(text: str, story_kind: str = "") -> str:
     return KIND_MOTIF.get(story_kind, "news")
 
 
+ANCHOR_FILE = "anchor/anchor.png"
+
+
+def anchor_src() -> str | None:
+    """The channel's anchor (cut-out PNG in remotion/public/anchor/) for the poster style; None when the file is missing."""
+    return ANCHOR_FILE if (PUBLIC_DIR / ANCHOR_FILE).exists() else None
+
+
 def variant_props(style: str, text: str, tag: str = "", figure: str = "", photo: str | None = None, hue: int = 0, sub: str = "",
                   motif: str = "") -> dict:
     return {
         "motif": motif if motif in MOTIF_KEYS else motif_for(text),
+        "anchor": anchor_src() if style == "poster" else None,
         "sub": re.sub(r"\s+", " ", str(sub or "")).strip()[:90] or None,
         "text": short_text(text),
         "tag": tag or None,

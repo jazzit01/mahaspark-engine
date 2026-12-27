@@ -335,3 +335,13 @@ def test_poster_thumbnail_is_first_for_reels_and_picks_a_matching_picture():
     ts = open("remotion/src/thumbMotifs.ts", encoding="utf-8").read()
     in_ts = set(re.findall(r"^  (\w+): \{accent:", ts, re.M))
     assert in_ts == set(thumbnails.MOTIF_KEYS)
+
+
+def test_poster_thumbnail_carries_the_anchor_cutout():
+    import thumbnails
+    assert (thumbnails.PUBLIC_DIR / thumbnails.ANCHOR_FILE).exists()  # the committed cut-out PNG
+    assert thumbnails.variant_props("poster", "पाणी कपात")["anchor"] == thumbnails.ANCHOR_FILE
+    assert thumbnails.variant_props("bold", "पाणी कपात")["anchor"] is None  # only the poster style draws her
+    from PIL import Image
+    im = Image.open(thumbnails.PUBLIC_DIR / thumbnails.ANCHOR_FILE)
+    assert im.mode == "RGBA" and im.getchannel("A").getextrema()[0] == 0  # real transparent background

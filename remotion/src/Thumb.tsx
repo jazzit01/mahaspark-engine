@@ -19,6 +19,8 @@ export type ThumbProps = {
   photo?: {src: string} | null;
   /** Key of the picture in thumbMotifs.ts (water, court, siren ...), chosen from the story text by scripts/thumbnails.py. */
   motif?: string | null;
+  /** Cut-out anchor PNG (public/anchor/anchor.png) for the poster style; none = the picture alone. */
+  anchor?: string | null;
   style?: ThumbStyle;
   /** Hue rotation of the background so the variants (and the days) do not look alike. */
   hue?: number;
@@ -298,23 +300,57 @@ const Duotone: React.FC<ThumbProps> = (props) => {
 };
 
 
-/** News poster: the line in big white letters (one gold word) on the left, a bold picture of the topic on the right. */
-const Poster: React.FC<ThumbProps> = ({text, tag, figure, motif, hue = 0}) => {
+/** The motif pictures are flat icons with white outlines; for the poster they are drawn without outlines so they read as lit objects, not stickers. */
+const softSvg = (svg: string): string => svg.replace(/stroke="#fff"/g, 'stroke="none"').replace(/stroke-width="\d+"/g, '');
+
+/**
+ * News poster: the channel's anchor on the right (cut out, lit from the left), a glowing picture of the topic behind her shoulder,
+ * a short kicker (the story kind) above a big headline on the left whose key phrase sits on a gold bar, and a thin red/gold base line.
+ */
+const Poster: React.FC<ThumbProps> = ({text, tag, figure, motif, anchor, hue = 0}) => {
   const m = MOTIFS[motif || 'news'] ?? MOTIFS.news;
+  const textW = anchor ? 600 : 690;
+  const words = text.split(' ').filter(Boolean);
+  const digit = words.findIndex((w) => /[0-9०-९]/.test(w));
+  if (digit >= 0 && digit + 1 < words.length) words.splice(digit, 2, `${words[digit]}\u00A0${words[digit + 1]}`);
+  let key = digit;
+  if (key < 0) {
+    key = 0;
+    words.forEach((w, i) => {
+      if (w.length > words[key].length) key = i;
+    });
+  }
+  const size = fitSize(words.join(' '), textW, 400, 190, textSize(text, 'narrow'));
   return (
-    <AbsoluteFill style={{fontFamily}}>
-      <Backdrop hue={hue} glowX="80%" />
-      <div style={{position: 'absolute', right: -10, top: 60, width: 640, height: 640, borderRadius: '50%', background: `radial-gradient(circle, ${m.accent}66 0%, ${m.accent}22 45%, transparent 70%)`}} />
-      <svg viewBox="0 0 400 400" style={{position: 'absolute', right: 44, top: 118, width: 470, height: 470, filter: 'drop-shadow(0 20px 40px rgba(0,0,0,0.55))'}} dangerouslySetInnerHTML={{__html: m.svg}} />
+    <AbsoluteFill style={{fontFamily, background: `linear-gradient(120deg, #060d22 0%, ${COLORS.bgTop} 55%, #07112b 100%)`}}>
+      <AbsoluteFill style={{filter: hue ? `hue-rotate(${hue}deg)` : undefined}}>
+        <div style={{position: 'absolute', right: -220, top: -260, width: 1100, height: 1100, background: `repeating-conic-gradient(from 200deg at 55% 50%, ${m.accent}38 0deg 6deg, transparent 6deg 18deg)`, WebkitMaskImage: 'radial-gradient(circle at 55% 50%, #000 0, transparent 62%)', opacity: 0.5}} />
+        <div style={{position: 'absolute', right: -80, top: 40, width: 820, height: 820, borderRadius: '50%', background: `radial-gradient(circle, ${m.accent}80 0%, transparent 66%)`}} />
+      </AbsoluteFill>
+      <svg viewBox="0 0 400 400" style={{position: 'absolute', right: anchor ? -30 : 44, top: anchor ? 120 : 118, width: anchor ? 400 : 470, height: anchor ? 400 : 470, filter: `saturate(0.8) contrast(1.05) drop-shadow(0 0 30px ${m.accent}b3) drop-shadow(0 20px 30px rgba(0,0,0,0.6))`}} dangerouslySetInnerHTML={{__html: softSvg(m.svg)}} />
+      {anchor ? <Img src={staticFile(anchor)} style={{position: 'absolute', right: 100, bottom: 0, height: 712, filter: 'contrast(1.04) saturate(1.05) drop-shadow(-14px 0 28px rgba(0,0,0,0.45))'}} /> : null}
+      {/* darkens the left so the headline is readable where the anchor's sleeve reaches it, and the bottom edge */}
+      <AbsoluteFill style={{background: 'linear-gradient(90deg, rgba(3,7,20,0.9) 0%, rgba(3,7,20,0.45) 34%, transparent 50%), linear-gradient(0deg, rgba(2,5,14,0.65) 0, transparent 16%)'}} />
       {figure ? (
-        <div style={{position: 'absolute', right: 34, top: 112, minWidth: 150, height: 150, padding: '0 26px', borderRadius: 80, background: `radial-gradient(circle at 35% 30%, #FFE08A, ${COLORS.gold} 62%, #C58A12)`, boxShadow: '0 0 50px rgba(245,196,81,0.6), 0 10px 30px rgba(0,0,0,0.5)', border: '6px solid #fff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1a1204', fontWeight: 800, fontSize: figure.length <= 4 ? 84 : figure.length <= 8 ? 56 : 42, lineHeight: 1.05, transform: 'rotate(6deg)'}}>{figure}</div>
+        <div style={{position: 'absolute', right: 40, top: 40, minWidth: 130, height: 130, padding: '0 24px', borderRadius: 70, background: `radial-gradient(circle at 35% 30%, #FFE08A, ${COLORS.gold} 62%, #C58A12)`, boxShadow: '0 0 40px rgba(245,196,81,0.55), 0 10px 30px rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1a1204', fontWeight: 800, fontSize: figure.length <= 4 ? 72 : figure.length <= 8 ? 48 : 36, lineHeight: 1.05, transform: 'rotate(6deg)'}}>{figure}</div>
       ) : null}
       <Logo />
-      <div style={{position: 'absolute', left: 56, top: 150, width: 690, bottom: 140, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 22}}>
-        <Words text={text} size={fitSize(text, 690, 400, 210, textSize(text, 'narrow'))} />
-        <div style={{width: 300, height: 16, background: COLORS.red, transform: 'skewX(-24deg)', boxShadow: '0 6px 20px rgba(225,29,46,0.5)'}} />
+      <div style={{position: 'absolute', left: 56, top: 140, width: textW, bottom: 60, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 22}}>
+        {tag ? (
+          <div style={{alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: 14, height: 46, padding: '0 24px 0 0', background: 'rgba(225,29,46,0.92)', color: COLORS.white, fontWeight: 800, fontSize: 30, clipPath: 'polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%)'}}>
+            <span style={{display: 'block', width: 9, height: 46, background: COLORS.gold}} />
+            {tag}
+          </div>
+        ) : null}
+        <div style={{fontWeight: 800, fontSize: size, lineHeight: 1.16, color: COLORS.white, textShadow: '0 4px 0 rgba(0,0,0,0.35), 0 10px 36px rgba(0,0,0,0.7)'}}>
+          {words.map((w, i) => (
+            <span key={i} style={i === key && words.length > 1 ? {display: 'inline-block', marginRight: '0.2em', background: 'linear-gradient(180deg, #ffd45a, #f0a800)', color: '#1a1204', padding: '0 0.22em 0.04em', borderRadius: '0.1em', transform: 'skewX(-6deg)', textShadow: 'none', boxShadow: '0 8px 26px rgba(0,0,0,0.45)'} : {display: 'inline-block', marginRight: '0.2em'}}>
+              {w}
+            </span>
+          ))}
+        </div>
       </div>
-      <Tag tag={tag} />
+      <div style={{position: 'absolute', left: 0, right: 0, bottom: 0, height: 12, background: `linear-gradient(90deg, ${COLORS.red} 0%, ${COLORS.red} 38%, ${COLORS.gold} 38%, ${COLORS.gold} 100%)`}} />
     </AbsoluteFill>
   );
 };
