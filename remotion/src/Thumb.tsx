@@ -3,8 +3,9 @@ import {AbsoluteFill, Img, staticFile} from 'remotion';
 import {fontFamily} from './fonts';
 import {COLORS} from './bulletin/constants';
 import {fitByMeasure, makeCanvasMeasure} from './fitText';
+import {MOTIFS} from './thumbMotifs';
 
-export type ThumbStyle = 'bold' | 'question' | 'figure' | 'alert' | 'spotlight' | 'paper' | 'split' | 'countdown' | 'plate' | 'duotone';
+export type ThumbStyle = 'poster' | 'bold' | 'question' | 'figure' | 'alert' | 'spotlight' | 'paper' | 'split' | 'countdown' | 'plate' | 'duotone';
 
 export type ThumbProps = {
   /** The punchy line: at most about 5 words (a question or the hook), never the whole headline. */
@@ -16,6 +17,12 @@ export type ThumbProps = {
   /** The key figure, for example ₹१,२०० कोटी: the focal element of the 'figure' style. */
   figure?: string;
   photo?: {src: string} | null;
+  /** Key of the picture in thumbMotifs.ts (water, court, siren ...), chosen from the story text by scripts/thumbnails.py. */
+  motif?: string | null;
+  /** Cut-out anchor PNG for the poster style (public/anchor/<expression>.png, chosen from the story's mood by scripts/thumbnails.py); none = the picture alone. */
+  anchor?: string | null;
+  /** Realistic AI picture of the topic (public/thumb_ai/*.jpg, scripts/image_gen.py) for the poster; none = the drawn picture. */
+  image?: {src: string} | null;
   style?: ThumbStyle;
   /** Hue rotation of the background so the variants (and the days) do not look alike. */
   hue?: number;
@@ -42,6 +49,10 @@ const Words: React.FC<{text: string; size: number}> = ({text, size}) => {
   const words = text.split(' ').filter(Boolean);
   const digit = words.findIndex((w) => /[0-9०-९]/.test(w));
   let key = digit;
+  if (digit >= 0 && digit + 1 < words.length) {
+    // a figure and its unit ("२५ टक्के") are one gold phrase that never breaks across two lines
+    words.splice(digit, 2, `${words[digit]}\u00A0${words[digit + 1]}`);
+  }
   if (key < 0) {
     key = 0;
     words.forEach((w, i) => {
@@ -290,8 +301,74 @@ const Duotone: React.FC<ThumbProps> = (props) => {
   );
 };
 
+
+/** The motif pictures are flat icons with white outlines; for the poster they are drawn without outlines so they read as lit objects, not stickers. */
+const softSvg = (svg: string): string => svg.replace(/stroke="#fff"/g, 'stroke="none"').replace(/stroke-width="\d+"/g, '');
+
+/**
+ * News poster: the channel's anchor on the right (cut out, lit from the left), a glowing picture of the topic behind her shoulder,
+ * a short kicker (the story kind) above a big headline on the left whose key phrase sits on a gold bar, and a thin red/gold base line.
+ */
+const Poster: React.FC<ThumbProps> = ({text, tag, figure, motif, anchor, image, hue = 0}) => {
+  const m = MOTIFS[motif || 'news'] ?? MOTIFS.news;
+  const textW = anchor ? 600 : 700;
+  const words = text.split(' ').filter(Boolean);
+  const digit = words.findIndex((w) => /[0-9०-९]/.test(w));
+  if (digit >= 0 && digit + 1 < words.length) words.splice(digit, 2, `${words[digit]}\u00A0${words[digit + 1]}`);
+  let key = digit;
+  if (key < 0) {
+    key = 0;
+    words.forEach((w, i) => {
+      if (w.length > words[key].length) key = i;
+    });
+  }
+  const size = fitSize(words.join(' '), textW, 370, 190, textSize(text, 'narrow'));
+  return (
+    <AbsoluteFill style={{fontFamily, background: `linear-gradient(120deg, #060d22 0%, ${COLORS.bgTop} 55%, #07112b 100%)`}}>
+      <AbsoluteFill style={{filter: hue ? `hue-rotate(${hue}deg)` : undefined}}>
+        <div style={{position: 'absolute', right: -220, top: -260, width: 1100, height: 1100, background: `repeating-conic-gradient(from 200deg at 55% 50%, ${m.accent}38 0deg 6deg, transparent 6deg 18deg)`, WebkitMaskImage: 'radial-gradient(circle at 55% 50%, #000 0, transparent 62%)', opacity: 0.5}} />
+        <div style={{position: 'absolute', right: -80, top: 40, width: 820, height: 820, borderRadius: '50%', background: `radial-gradient(circle, ${m.accent}80 0%, transparent 66%)`}} />
+      </AbsoluteFill>
+      {image ? (
+        // realistic AI picture of the topic: fills the right side, fades into the dark left so the headline stays readable
+        <div style={{position: 'absolute', right: 0, top: 0, bottom: 0, width: anchor ? 900 : 760, WebkitMaskImage: 'linear-gradient(90deg, transparent 0, #000 42%)', maskImage: 'linear-gradient(90deg, transparent 0, #000 42%)'} as React.CSSProperties}>
+          <Img src={staticFile(image.src)} style={{width: '100%', height: '100%', objectFit: 'cover', filter: 'saturate(1.1) contrast(1.06)'}} />
+          <AbsoluteFill style={{background: `linear-gradient(180deg, rgba(3,7,20,0.25) 0%, transparent 30%, rgba(3,7,20,0.45) 100%), radial-gradient(circle at 70% 40%, transparent 30%, ${m.accent}22 100%)`}} />
+        </div>
+      ) : (
+      <svg viewBox="0 0 400 400" style={{position: 'absolute', right: anchor ? -30 : 20, top: anchor ? 120 : 70, width: anchor ? 400 : 580, height: anchor ? 400 : 580, filter: `saturate(0.8) contrast(1.05) drop-shadow(0 0 30px ${m.accent}b3) drop-shadow(0 20px 30px rgba(0,0,0,0.6))`}} dangerouslySetInnerHTML={{__html: softSvg(m.svg)}} />
+      )}
+      {anchor ? <Img src={staticFile(anchor)} style={{position: 'absolute', right: 90, bottom: 0, height: 690, filter: 'contrast(1.04) saturate(1.05) drop-shadow(-14px 0 28px rgba(0,0,0,0.45))'}} /> : null}
+      {/* darkens the left so the headline is readable where the anchor's sleeve reaches it, and the bottom edge */}
+      <AbsoluteFill style={{background: 'linear-gradient(90deg, rgba(3,7,20,0.9) 0%, rgba(3,7,20,0.45) 34%, transparent 50%), linear-gradient(0deg, rgba(2,5,14,0.65) 0, transparent 16%)'}} />
+      {figure ? (
+        <div style={{position: 'absolute', right: 40, top: 40, minWidth: 130, height: 130, padding: '0 24px', borderRadius: 70, background: `radial-gradient(circle at 35% 30%, #FFE08A, ${COLORS.gold} 62%, #C58A12)`, boxShadow: '0 0 40px rgba(245,196,81,0.55), 0 10px 30px rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1a1204', fontWeight: 800, fontSize: figure.length <= 4 ? 72 : figure.length <= 8 ? 48 : 36, lineHeight: 1.05, transform: 'rotate(6deg)'}}>{figure}</div>
+      ) : null}
+      <Logo />
+      <div style={{position: 'absolute', left: 56, top: 150, width: textW, bottom: 60, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 22}}>
+        {tag ? (
+          <div style={{alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: 14, height: 46, padding: '0 24px 0 0', background: 'rgba(225,29,46,0.92)', color: COLORS.white, fontWeight: 800, fontSize: 30, clipPath: 'polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%)'}}>
+            <span style={{display: 'block', width: 9, height: 46, background: COLORS.gold}} />
+            {tag}
+          </div>
+        ) : null}
+        <div style={{fontWeight: 800, fontSize: size, lineHeight: 1.16, color: COLORS.white, textShadow: '0 4px 0 rgba(0,0,0,0.35), 0 10px 36px rgba(0,0,0,0.7)'}}>
+          {words.map((w, i) => (
+            <span key={i} style={i === key && words.length > 1 ? {display: 'inline-block', marginRight: '0.2em', background: 'linear-gradient(180deg, #ffd45a, #f0a800)', color: '#1a1204', padding: '0 0.22em 0.04em', borderRadius: '0.1em', transform: 'skewX(-6deg)', textShadow: 'none', boxShadow: '0 8px 26px rgba(0,0,0,0.45)'} : {display: 'inline-block', marginRight: '0.2em'}}>
+              {w}
+            </span>
+          ))}
+        </div>
+      </div>
+      <div style={{position: 'absolute', left: 0, right: 0, bottom: 0, height: 12, background: `linear-gradient(90deg, ${COLORS.red} 0%, ${COLORS.red} 38%, ${COLORS.gold} 38%, ${COLORS.gold} 100%)`}} />
+    </AbsoluteFill>
+  );
+};
+
 export const MahaSparkThumbnail: React.FC<ThumbProps> = (props) => {
   switch (props.style) {
+    case 'poster':
+      return <Poster {...props} />;
     case 'question':
       return <Question {...props} />;
     case 'figure':
