@@ -21,6 +21,8 @@ export type ThumbProps = {
   motif?: string | null;
   /** Cut-out anchor PNG for the poster style (public/anchor/<expression>.png, chosen from the story's mood by scripts/thumbnails.py); none = the picture alone. */
   anchor?: string | null;
+  /** Realistic AI picture of the topic (public/thumb_ai/*.jpg, scripts/image_gen.py) for the poster; none = the drawn picture. */
+  image?: {src: string} | null;
   style?: ThumbStyle;
   /** Hue rotation of the background so the variants (and the days) do not look alike. */
   hue?: number;
@@ -307,7 +309,7 @@ const softSvg = (svg: string): string => svg.replace(/stroke="#fff"/g, 'stroke="
  * News poster: the channel's anchor on the right (cut out, lit from the left), a glowing picture of the topic behind her shoulder,
  * a short kicker (the story kind) above a big headline on the left whose key phrase sits on a gold bar, and a thin red/gold base line.
  */
-const Poster: React.FC<ThumbProps> = ({text, tag, figure, motif, anchor, hue = 0}) => {
+const Poster: React.FC<ThumbProps> = ({text, tag, figure, motif, anchor, image, hue = 0}) => {
   const m = MOTIFS[motif || 'news'] ?? MOTIFS.news;
   const textW = anchor ? 600 : 700;
   const words = text.split(' ').filter(Boolean);
@@ -327,7 +329,15 @@ const Poster: React.FC<ThumbProps> = ({text, tag, figure, motif, anchor, hue = 0
         <div style={{position: 'absolute', right: -220, top: -260, width: 1100, height: 1100, background: `repeating-conic-gradient(from 200deg at 55% 50%, ${m.accent}38 0deg 6deg, transparent 6deg 18deg)`, WebkitMaskImage: 'radial-gradient(circle at 55% 50%, #000 0, transparent 62%)', opacity: 0.5}} />
         <div style={{position: 'absolute', right: -80, top: 40, width: 820, height: 820, borderRadius: '50%', background: `radial-gradient(circle, ${m.accent}80 0%, transparent 66%)`}} />
       </AbsoluteFill>
+      {image ? (
+        // realistic AI picture of the topic: fills the right side, fades into the dark left so the headline stays readable
+        <div style={{position: 'absolute', right: 0, top: 0, bottom: 0, width: anchor ? 900 : 760, WebkitMaskImage: 'linear-gradient(90deg, transparent 0, #000 42%)', maskImage: 'linear-gradient(90deg, transparent 0, #000 42%)'} as React.CSSProperties}>
+          <Img src={staticFile(image.src)} style={{width: '100%', height: '100%', objectFit: 'cover', filter: 'saturate(1.1) contrast(1.06)'}} />
+          <AbsoluteFill style={{background: `linear-gradient(180deg, rgba(3,7,20,0.25) 0%, transparent 30%, rgba(3,7,20,0.45) 100%), radial-gradient(circle at 70% 40%, transparent 30%, ${m.accent}22 100%)`}} />
+        </div>
+      ) : (
       <svg viewBox="0 0 400 400" style={{position: 'absolute', right: anchor ? -30 : 20, top: anchor ? 120 : 70, width: anchor ? 400 : 580, height: anchor ? 400 : 580, filter: `saturate(0.8) contrast(1.05) drop-shadow(0 0 30px ${m.accent}b3) drop-shadow(0 20px 30px rgba(0,0,0,0.6))`}} dangerouslySetInnerHTML={{__html: softSvg(m.svg)}} />
+      )}
       {anchor ? <Img src={staticFile(anchor)} style={{position: 'absolute', right: 90, bottom: 0, height: 690, filter: 'contrast(1.04) saturate(1.05) drop-shadow(-14px 0 28px rgba(0,0,0,0.45))'}} /> : null}
       {/* darkens the left so the headline is readable where the anchor's sleeve reaches it, and the bottom edge */}
       <AbsoluteFill style={{background: 'linear-gradient(90deg, rgba(3,7,20,0.9) 0%, rgba(3,7,20,0.45) 34%, transparent 50%), linear-gradient(0deg, rgba(2,5,14,0.65) 0, transparent 16%)'}} />

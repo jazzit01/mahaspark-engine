@@ -159,10 +159,11 @@ def anchor_src(expression: str = "serious") -> str | None:
 
 
 def variant_props(style: str, text: str, tag: str = "", figure: str = "", photo: str | None = None, hue: int = 0, sub: str = "",
-                  motif: str = "", anchor: str = "serious") -> dict:
+                  motif: str = "", anchor: str = "serious", image: str | None = None) -> dict:
     return {
         "motif": motif if motif in MOTIF_KEYS else motif_for(text),
         "anchor": anchor_src(anchor) if style == "poster" else None,
+        "image": {"src": image} if (image and style == "poster") else None,
         "sub": re.sub(r"\s+", " ", str(sub or "")).strip()[:90] or None,
         "text": short_text(text),
         "tag": tag or None,
@@ -178,8 +179,18 @@ def render_variants(kind: str, text: str, tag: str = "", figure: str = "", photo
     """Render up to ``count`` variants; returns the paths that were made (first = the one to upload). Never raises."""
     THUMB_DIR.mkdir(parents=True, exist_ok=True)
     made: list[Path] = []
-    for style, step in list(zip(styles_for(kind, bool(photo), has_figure=bool(figure)), HUE_STEPS))[:count]:
-        props = variant_props(style, text, tag, figure, photo, step, sub, motif, anchor)
+    chosen = list(zip(styles_for(kind, bool(photo), has_figure=bool(figure)), HUE_STEPS))[:count]
+    picture = None
+    if any(style == "poster" for style, _ in chosen):
+        # one realistic AI picture of the topic for the poster (image_gen.py); None = the drawn picture is used
+        try:
+            import image_gen
+
+            picture = image_gen.generate(motif if motif in MOTIF_KEYS else motif_for(text))
+        except Exception as exc:  # noqa: BLE001
+            print(f"⚠️ AI picture skipped: {exc}")
+    for style, step in chosen:
+        props = variant_props(style, text, tag, figure, photo, step, sub, motif, anchor, picture)
         props_file = PUBLIC_DIR / f"thumb_{style}.json"
         out = THUMB_DIR / f"{name or kind}-{style}.jpg"
         try:
