@@ -636,7 +636,7 @@ def _write(title: str, summary: str, article_text: str, source_url: str, source_
     )
 
 
-def write_story(title: str, summary: str, article_text: str, source_url: str) -> dict:
+def write_story(title: str, summary: str, article_text: str, source_url: str, allow_long: bool = True) -> dict:
     """Write one validated prime-time story: a one-minute 16:9 video when the sources are rich enough, otherwise a
     9:16 Short (``story["format"] == "portrait"``). Raises ContentRejected / LLMUnavailableError."""
     title, summary, article_text = (title or "").strip(), (summary or "").strip(), (article_text or "").strip()
@@ -647,7 +647,7 @@ def write_story(title: str, summary: str, article_text: str, source_url: str) ->
 
     source_text = f"{title}\n{summary}\n{article_text}"
     story = None
-    if len(source_text) >= THIN_SOURCE_CHARS:  # enough facts for a full minute: try the long video first
+    if allow_long and len(source_text) >= THIN_SOURCE_CHARS:  # enough facts for a full minute: try the long video first
         try:
             story = _write(title, summary, article_text, source_url, source_text, short=False)
             story["format"] = "landscape"

@@ -194,6 +194,11 @@ class SheetQueue:
         shorts = sum(1 for n in notes if "[Short]" in n)
         return len(notes) - shorts, shorts
 
+    def long_videos_today(self, date: str) -> int:
+        """16:9 videos made for a posting slot on ``date`` (their note starts with `[16:9` and carries `Slot: <date>`)."""
+        marker = f"Slot: {date}"
+        return sum(1 for row in self._rows()[1:] if len(row) >= COL_ERROR_LOG and "[16:9" in row[COL_ERROR_LOG - 1] and marker in row[COL_ERROR_LOG - 1])
+
     def last_theme(self) -> str | None:
         """Visual_Theme of the most recently finished reel (None when there is none)."""
         for row in reversed(self._rows()[1:]):

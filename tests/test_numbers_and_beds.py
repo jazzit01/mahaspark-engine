@@ -374,3 +374,38 @@ def test_thin_source_threshold_is_tunable_and_lower_than_before():
     import fetch_news
 
     assert 1000 <= fetch_news.THIN_SOURCE_CHARS < 2200
+
+
+def test_news_research_is_grounded_only_and_appended(monkeypatch):
+    import pipeline
+    import research
+
+    monkeypatch.setattr(research.lp, "gemini_keys", lambda: ["k"])
+    monkeypatch.setattr(research.lp, "genai", object())
+    monkeypatch.setattr(research.lp, "candidate_gemini_models", lambda: ["m"])
+    sheet = "WHAT HAPPENED: " + "x" * 700
+    assert "Research notes" in research.news_dossier("t", "s", "a", call=lambda m, k, p: (sheet, ["https://a.in"]))
+    assert research.news_dossier("t", "s", "a", call=lambda m, k, p: (sheet, [])) == ""  # no search sources = from memory = refused
+    assert research.news_dossier("t", "s", "a", call=lambda m, k, p: ("NO FURTHER REPORTS", ["https://a.in"])) == ""
+    assert research.news_dossier("t", "s", "a", call=lambda m, k, p: ("UNVERIFIED: " + "y" * 900, ["https://a.in"])) == ""
+    monkeypatch.setattr(research, "news_dossier", lambda *a: "NOTES")
+    assert pipeline.research_news("t", "s", "short").endswith("NOTES")
+    assert pipeline.research_news("t", "s", "म" * 5000) == "म" * 5000  # already rich: no extra call
+    monkeypatch.setenv("NEWS_RESEARCH", "0")
+    assert pipeline.research_news("t", "s", "short") == "short"
+
+
+def test_long_videos_are_capped_per_day(monkeypatch):
+    import pipeline
+
+    class Q:
+        def __init__(self, n):
+            self.n = n
+
+        def long_videos_today(self, date):
+            return self.n
+
+    assert pipeline.long_allowed_today(Q(4)) is True
+    assert pipeline.long_allowed_today(Q(5)) is False
+    monkeypatch.setenv("LONG_MAX_PER_DAY", "8")
+    assert pipeline.long_allowed_today(Q(5)) is True

@@ -87,7 +87,7 @@ def _setup(monkeypatch, now):
     monkeypatch.setattr(pipeline.fetch_news, "resolve_article_url", lambda u: u)
     monkeypatch.setattr(pipeline.fetch_news, "fetch_article_text", lambda u: "x" * 400)
     monkeypatch.setattr(pipeline.dedup, "recent_history", lambda q: [])
-    monkeypatch.setattr(pipeline, "produce_reel", lambda *a: {"audio": True})
+    monkeypatch.setattr(pipeline, "produce_reel", lambda *a, **k: {"audio": True})
     monkeypatch.setattr(pipeline, "deliver", lambda story, url: "SUCCESS")
     monkeypatch.setattr(pipeline, "upload_reel_to_youtube", lambda q, s: "")
     monkeypatch.setattr(pipeline, "post_reel_to_instagram", lambda s: "")
