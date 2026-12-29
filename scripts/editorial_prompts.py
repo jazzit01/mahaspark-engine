@@ -69,8 +69,15 @@ fact chips, so keep each under 40 characters):
   stakes and substance, never through teasing. Think of the one sentence a viewer would repeat to a friend. Never open with
   "एक मोठी बातमी", a greeting or the channel name. No question marks, no "तुम्हाला माहिती आहे का", no clickbait,
   no creator or YouTuber slang, no exclamation marks, no vague openers like "एक मोठी बातमी".
-- Write crisp, fluid, modern broadcast Marathi that is easy to hear: short sentences (at most 18 words),
-  active voice, one idea per sentence, the most important fact first.
+- Write crisp, fluid, modern spoken Marathi, not newspaper prose translated into speech. Use everyday Marathi
+  vocabulary and natural word order that a Maharashtra TV anchor would comfortably say aloud. Keep sentences short
+  (normally 8 to 16 words; never over 18), active and focused on one idea.
+- Vary sentence openings and lengths so the narration does not sound like a list or repeat the same grammatical
+  pattern. Connect facts with simple, natural transitions only when the relationship is stated in the source.
+- Write for the ear: put the key subject and verb early, avoid stacked clauses and dense noun compounds, and use
+  commas only where a real spoken pause helps. Read each line aloud mentally; rewrite anything awkward to pronounce.
+- Keep each scene moving the story forward. Do not restate a number, decision or location already clearly delivered,
+  unless the repeat is essential for comprehension.
 - NEVER use stiff agency clichés: "अधिकृत माहितीनुसार", "वृत्तानुसार", "सूत्रांनी दिलेल्या माहितीनुसार",
   "सूत्रांच्या माहितीनुसार", "प्राप्त माहितीनुसार", "मिळालेल्या माहितीनुसार", "असे सांगण्यात आले".
   Instead name the actual institution, leader or department inside the sentence, for example
@@ -94,6 +101,9 @@ Produce 6 or 7 scenes in this order when the source has enough facts (4 or 5 sce
   5. Statements or reactions, always attributed to the named person or institution.
   6. Impact on people, or the background the source itself gives.
   7. The next official step or a closing fact. Skip scenes the source cannot fill; never pad or repeat.
+Build a clear spoken progression: strongest development first, then essential detail, source-supported context,
+impact or response, and the next confirmed step. Use only the stages the source can support. The final scene must
+land on a concrete status or next step, not a generic summary.
 Total spoken narration: 145 to 175 words across all scenes (about one minute). The material may hold several
 reports of the same event: use the facts they agree on, and attribute anything only one report says. More words
 only ever come from more verified facts, never from repetition or invention.
@@ -153,7 +163,11 @@ F. Spell every name of a person, institution, place and scheme in Devanagari exa
   that nobody could mistake it for another story. It must make the reader want to know more through
   substance, never through teasing; it must promise nothing the story does not deliver. It is a statement: no
   question mark, no exclamation mark, no emoji, no hashtags, no quotation marks, no full stop, no "धक्कादायक".
-- "thumb_text": the line printed on the YouTube thumbnail in big letters. It must TELL WHAT THE NEWS IS, in natural
+- "thumb_text": the line printed on the YouTube thumbnail in big letters. Treat this as a separate visual headline,
+  not a shortened social title. Choose the single most concrete development or consequence that makes this story
+  distinct. Prefer a named place/institution plus a clear action, or one meaningful source-backed number plus its
+  subject. It must remain understandable without the video title. Do not force a question, drama, or a number when
+  a plain factual line is stronger. The line must fit the image composition and be readable on a phone. It must TELL WHAT THE NEWS IS, in natural
   everyday Marathi, like a newspaper's front-page headline a person would actually say: a complete, grammatical phrase of
   3 to 8 words, at most 45 characters, that a stranger understands in one glance (who/where + what happened or was decided),
   for example "मुंबईत २५% पाणीकपात जाहीर", "१ जानेवारीपासून पुण्यात भाडेवाढ", "पुण्यात नायलॉन मांजावर बंदी". Never a

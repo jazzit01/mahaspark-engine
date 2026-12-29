@@ -56,10 +56,26 @@ def enabled() -> bool:
     return get_env_value("THUMB_AI_IMAGE").strip() != "0" and bool(gemini_keys())
 
 
-def prompt_for(motif: str, accent_hint: str = "") -> str:
+def prompt_for(motif: str, accent_hint: str = "", story_context: str = "") -> str:
+    """Build a topic-led illustration prompt using only the short story details supplied by the editor."""
     scene = SCENES.get(motif) or SCENES["news"]
     tone = f" Colour grade with a subtle {accent_hint} tint." if accent_hint else ""
-    return f"{scene} {SAFETY}{tone}"
+    context = re.sub(r"\s+", " ", str(story_context or "")).strip()[:420]
+    story_direction = (
+        f" The specific news subject to depict is: {context}. Make the main visual clearly reflect this subject "
+        "using only the objects, institution type, place or action explicitly named in that line. "
+        "If the line is abstract or unclear, use a restrained symbolic editorial illustration based on the topic "
+        "category instead of inventing a scene."
+        if context else ""
+    )
+    return (
+        f"{scene}{story_direction} {SAFETY} "
+        "This is an illustrative thumbnail, not documentary evidence or a claim that this exact scene was photographed. "
+        "Do not invent a specific incident, identifiable person, building, official seal, signboard or location detail. "
+        "Keep one unmistakable focal subject, with clean negative space on the left for a large headline. "
+        "Avoid collages, unrelated props, busy backgrounds and multiple competing subjects."
+        f"{tone}"
+    )
 
 
 def _discover(api_key: str) -> list[str]:
@@ -108,12 +124,12 @@ def _request(model: str, prompt: str, api_key: str) -> bytes | None:
     return parse_image(resp.json())
 
 
-def generate(motif: str, accent_hint: str = "", out_dir: Path | None = None) -> str | None:
-    """Make (or reuse) the picture for a poster key; returns its path relative to remotion/public (``thumb_ai/<file>.jpg``) or None."""
+def generate(motif: str, accent_hint: str = "", out_dir: Path | None = None, story_context: str = "") -> str | None:
+    """Make or reuse a story-specific editorial illustration for a poster thumbnail."""
     if not enabled():
         return None
     out_dir = out_dir or OUT_DIR
-    prompt = prompt_for(motif, accent_hint)
+    prompt = prompt_for(motif, accent_hint, story_context)
     name = f"{re.sub(r'[^a-z]', '', motif) or 'news'}-{hashlib.sha1(prompt.encode()).hexdigest()[:8]}.jpg"
     target = out_dir / name
     if target.exists() and target.stat().st_size > 20_000:

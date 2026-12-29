@@ -22,6 +22,9 @@ def test_every_poster_picture_key_has_a_scene_and_every_prompt_is_safe():
         assert "Photorealistic" in p
     assert "blue tint" in image_gen.prompt_for("water", "blue")
     assert image_gen.prompt_for("unknown-key") == image_gen.prompt_for("news")  # never an empty or free-form scene
+    story_prompt = image_gen.prompt_for("money", story_context="महाराष्ट्राच्या कर्जात ८.८७ लाख कोटींची वाढ")
+    assert "८.८७ लाख कोटी" in story_prompt
+    assert "one unmistakable focal subject" in story_prompt
 
 
 def test_parse_image_reads_both_key_styles_and_ignores_text_only_replies():
