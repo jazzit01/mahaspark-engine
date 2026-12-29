@@ -17,7 +17,7 @@ import shutil
 import subprocess
 import sys
 import time
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import align_timings
@@ -181,9 +181,40 @@ def reel_crf(story: dict) -> int:
     return 21 if media_fetch.has_media(story) else 18
 
 
-def produce_reel(title: str, summary: str, article_text: str, source_url: str) -> dict:
+def research_news(title: str, summary: str, article: str) -> str:
+    """Append a Google Search-grounded fact sheet (other publishers' reports of the same event) when the source text is
+    shorter than NEWS_RESEARCH_BELOW characters, so more stories carry enough verified facts for a 16:9 video.
+    `NEWS_RESEARCH=0` turns it off. Any failure returns the text unchanged."""
+    if os.environ.get("NEWS_RESEARCH", "1") == "0":
+        return article
+    try:
+        below = int(os.environ.get("NEWS_RESEARCH_BELOW") or 4500)
+        if len(title) + len(summary) + len(article) >= below:
+            return article
+        import research
+
+        notes = research.news_dossier(title, summary, article)
+    except Exception as exc:  # noqa: BLE001 - research is a bonus, never a reason to fail the story
+        print(f"ℹ️ News research skipped: {type(exc).__name__}: {str(exc)[:120]}")
+        return article
+    return f"{article}\n\n{notes}"[: fetch_news.MAX_COMBINED_CHARS] if notes else article
+
+
+def long_allowed_today(queue) -> bool:
+    """At most LONG_MAX_PER_DAY (default 5) 16:9 videos a day; the rest are written as 9:16 Shorts, because Facebook
+    Reels only take vertical video. A Sheet error allows long."""
+    try:
+        limit = int(os.environ.get("LONG_MAX_PER_DAY") or 5)
+        today = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%Y-%m-%d")
+        return queue.long_videos_today(today) < limit
+    except Exception as exc:  # noqa: BLE001
+        print(f"⚠️ Long-video count skipped: {str(exc)[:100]}")
+        return True
+
+
+def produce_reel(title: str, summary: str, article_text: str, source_url: str, allow_long: bool = True) -> dict:
     """Script -> voiceover -> alignment -> render. Returns the final story dict."""
-    story = editorial_engine.write_story(title, summary, article_text, source_url)
+    story = editorial_engine.write_story(title, summary, article_text, source_url, allow_long=allow_long)
     editorial_engine.save_story(story)
     print(f"📝 Script ready ({story.get('format')}, {story['visual_theme']}, {story['audio_mood']}): {story['scenes'][0]['headline']}")
 
@@ -262,8 +293,8 @@ def reel_thumbnail_props(story: dict) -> dict:
     # say a number once: if the headline already carries the figure (or the context line repeats a number of the
     # headline), the big gold figure / small context line is left out instead of showing "२५%" twice
     nums = lambda t: set(re.findall(r"[0-9०-९][0-9०-९,.]*", str(t or "")))  # noqa: E731
-    if figure and nums(figure) & nums(text):
-        figure = ""
+    if figure and (nums(text) or nums(figure) & nums(text)):
+        figure = ""  # the headline already has a number: a second, different number only competes with it
     if sub and nums(sub) & (nums(text) | nums(figure)):
         sub = ""
     from thumbnails import anchor_for, motif_for
@@ -404,7 +435,11 @@ def run_scheduled() -> int:
             except Exception as exc:  # noqa: BLE001 - the guard must never stop production on a Sheet hiccup
                 print(f"⚠️ Duplicate check skipped: {type(exc).__name__}: {str(exc)[:160]}")
             article = fetch_news.enrich_thin_source(title, summary, article, source_url)
-            story = produce_reel(title, summary, article, source_url)
+            article = research_news(title, summary, article)
+            source_chars = len(title) + len(summary) + len(article)
+            story = produce_reel(title, summary, article, source_url, allow_long=long_allowed_today(queue))
+            print(f"📏 Source {source_chars} characters (need {fetch_news.THIN_SOURCE_CHARS} for a 16:9 video) -> {story.get('format')}")
+            story["source_chars"] = source_chars
             try:
                 import editorial_desk
 
@@ -414,7 +449,7 @@ def run_scheduled() -> int:
             queue.write_story(row.index, story)
             if slot:
                 schedule.wait_until(slot)  # the finished video goes out exactly at the slot time
-            status_note = deliver(story, source_url) + upload_reel_to_youtube(queue, story) + post_reel_to_instagram(story) + post_reel_to_facebook(story)
+            status_note = f"[{'16:9' if story.get('format') != 'portrait' else 'Short'} src {story.get('source_chars', 0)}] " + deliver(story, source_url) + upload_reel_to_youtube(queue, story) + post_reel_to_instagram(story) + post_reel_to_facebook(story)
             queue.set_status(row.index, DONE, status_note + (f" - Slot: {schedule.slot_key(slot)}" if slot else ""))
             print(f"✅ Row {row.index} completed.")
             processed += 1

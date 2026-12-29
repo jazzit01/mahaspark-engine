@@ -170,12 +170,17 @@ def _voice_items(items: list[dict], tts, out_dir: Path, voiced: list[dict]) -> l
 _NUMBER = re.compile(r"[₹$]?\s?[\d०-९][\d०-९,\.]*\s?(?:%|टक्के|कोटी|लाख|हजार|हेक्टर|एकर|किलोमीटर|किमी|मतांनी|जागा|जागां|वर्षे|वर्ष)?")
 
 
+_YEAR = re.compile(r"^(?:19|20|१९|२०)[0-9०-९]{2}$")
+
+
 def highlight_for(item: dict) -> str:
-    """The key figure of the item for the no-photo panel (for example '५० लाख' or '85%'), or ''."""
+    """The key figure of the item for the no-photo panel (for example '५० लाख' or '85%'), or ''.
+    A bare year ("२०२४") is a date, not a figure, and is skipped."""
     for text in (item["headline"], item["context"]):
-        match = _NUMBER.search(text)
-        if match and len(match.group(0).strip()) >= 2:
-            return match.group(0).strip()[:14]
+        for match in _NUMBER.finditer(text):
+            found = match.group(0).strip()
+            if len(found) >= 2 and not _YEAR.match(found.strip(".,")):
+                return found[:14]
     return ""
 
 

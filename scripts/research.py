@@ -133,3 +133,71 @@ def latest_headlines(topic: str, days: int = 60, limit: int = 12, parse=None) ->
             rows[title] = (tuple(stamp)[:6], str((e.get("source") or {}).get("title", "")) if hasattr(e.get("source", None), "get") else "")
     ordered = sorted(rows.items(), key=lambda kv: kv[1][0], reverse=True)[:limit]
     return [f"- {y:04d}-{m:02d}-{d:02d} | {title}" + (f" ({src})" if src else "") for title, ((y, m, d, *_), src) in ordered]
+
+
+# ----- one NEWS story: search-grounded fact sheet so a thin report can become a full one-minute video -----------------
+
+NEWS_SYSTEM = """
+You are a careful news research editor for a Marathi prime-time news channel. You get ONE news story (headline, short
+summary, maybe part of an article). Use Google Search to find OTHER reports of the SAME event from reliable publishers
+(Marathi, Hindi and English) and collect every verifiable detail, newest first. Today's date is {today}.
+
+Write a plain English fact sheet (Marathi/Devanagari names in brackets where common) under exactly these headings:
+WHAT HAPPENED: the full event in detail, step by step.
+WHO: every person, official, institution or company named, with their exact role.
+WHEN AND WHERE: exact date, time, place, district.
+NUMBERS: every figure (amounts, counts, percentages, dates) exactly as reported, and who stated it.
+STATEMENTS: what named people or institutions said, attributed ("X said ..."). Allegations stay allegations, attributed
+to the person or institution making them.
+BACKGROUND: dated earlier events that explain the story, a comparison, why it matters to people in Maharashtra.
+WHAT NEXT: the next step that was announced (hearing, deadline, decision), if any.
+
+RULES: Only facts that appear in at least one report you found. Nothing from memory, nothing guessed, no opinion, no
+rumour, no unattributed "sources say", no editorial adjectives. If two reports disagree, give both with their source.
+Prefix any line you are not sure about with "UNVERIFIED:". If search finds nothing beyond the given text, write exactly
+"NO FURTHER REPORTS" and nothing else. Never repeat the same fact twice. About 500 to 800 words.
+""".strip()
+
+MIN_NEWS_DOSSIER_CHARS = 600
+
+
+def news_prompt(title: str, summary: str, article: str) -> str:
+    body = (article or "")[:3000]
+    return f"Story headline: {title.strip()}\nSummary: {summary.strip()}\nText we already have:\n{body}\n\nWrite the fact sheet now."
+
+
+def _call_news(model: str, key: str, prompt: str):
+    client = lp.genai.Client(api_key=key)
+    config = lp.types.GenerateContentConfig(
+        system_instruction=NEWS_SYSTEM.replace("{today}", today_text()), temperature=0.1,
+        tools=[lp.types.Tool(google_search=lp.types.GoogleSearch())],
+    )
+    response = client.models.generate_content(model=model, contents=prompt, config=config)
+    return response.text or "", _grounding_urls(response)
+
+
+def news_dossier(title: str, summary: str, article: str, call=_call_news) -> str:
+    """Search-grounded fact sheet for one news story, or '' (never raises). A sheet is used ONLY when Google Search
+    really returned sources (no search = the model would write from memory, which is not allowed for news)."""
+    keys = lp.gemini_keys()
+    if not keys or lp.genai is None:
+        return ""
+    prompt = news_prompt(title, summary, article)
+    for model in lp.candidate_gemini_models():
+        for key in keys:
+            try:
+                text, urls = call(model, key, prompt)
+            except Exception as exc:  # noqa: BLE001
+                if lp.is_auth_error(exc) or lp.is_quota_error(exc) or lp.is_model_missing(exc):
+                    break
+                print(f"⚠️ News research ({model}) failed: {str(exc)[:100]}")
+                continue
+            text = clean_dossier(text)
+            if "NO FURTHER REPORTS" in text.upper() or len(text) < MIN_NEWS_DOSSIER_CHARS:
+                return ""
+            if not urls:
+                print("ℹ️ News research had no search sources; not used.")
+                return ""
+            print(f"🔎 News research: {len(text)} characters from {len(urls)} source(s).")
+            return "Research notes from Google Search (other publishers' reports of the same event):\n" + text
+    return ""

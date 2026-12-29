@@ -356,3 +356,56 @@ def test_poster_thumbnail_carries_the_anchor_cutout_for_the_story_mood():
     assert thumbnails.variant_props("poster", "पाणी कपात", anchor="smiling")["anchor"] == "anchor/smiling.png"
     assert thumbnails.variant_props("poster", "पाणी कपात", anchor="nonsense")["anchor"] == "anchor/serious.png"
     assert thumbnails.variant_props("bold", "पाणी कपात")["anchor"] is None  # only the poster style draws her
+
+
+def test_year_is_never_the_thumbnail_figure_and_one_number_only():
+    import bulletin
+    import pipeline
+
+    assert bulletin.highlight_for({"headline": "२०२४ मध्ये कर्ज वाढले", "context": "८.८७ लाख कोटी"}) == "८.८७ लाख"
+    assert bulletin.highlight_for({"headline": "year 2024", "context": ""}) == ""
+    story = {"scenes": [{"headline": "राज्यावर ८.८७ लाख कोटींचे कर्ज", "description": "२०२४ अखेर"}, {"headline": "x", "description": "१२ टक्के वाढ"}]}
+    assert pipeline.reel_thumbnail_props(story)["figure"] == ""  # the headline already carries a number
+    story["scenes"][0]["headline"] = "राज्यावर मोठे कर्ज"
+    assert pipeline.reel_thumbnail_props(story)["figure"] == "१२ टक्के"
+
+
+def test_thin_source_threshold_is_tunable_and_lower_than_before():
+    import fetch_news
+
+    assert 1000 <= fetch_news.THIN_SOURCE_CHARS < 2200
+
+
+def test_news_research_is_grounded_only_and_appended(monkeypatch):
+    import pipeline
+    import research
+
+    monkeypatch.setattr(research.lp, "gemini_keys", lambda: ["k"])
+    monkeypatch.setattr(research.lp, "genai", object())
+    monkeypatch.setattr(research.lp, "candidate_gemini_models", lambda: ["m"])
+    sheet = "WHAT HAPPENED: " + "x" * 700
+    assert "Research notes" in research.news_dossier("t", "s", "a", call=lambda m, k, p: (sheet, ["https://a.in"]))
+    assert research.news_dossier("t", "s", "a", call=lambda m, k, p: (sheet, [])) == ""  # no search sources = from memory = refused
+    assert research.news_dossier("t", "s", "a", call=lambda m, k, p: ("NO FURTHER REPORTS", ["https://a.in"])) == ""
+    assert research.news_dossier("t", "s", "a", call=lambda m, k, p: ("UNVERIFIED: " + "y" * 900, ["https://a.in"])) == ""
+    monkeypatch.setattr(research, "news_dossier", lambda *a: "NOTES")
+    assert pipeline.research_news("t", "s", "short").endswith("NOTES")
+    assert pipeline.research_news("t", "s", "म" * 5000) == "म" * 5000  # already rich: no extra call
+    monkeypatch.setenv("NEWS_RESEARCH", "0")
+    assert pipeline.research_news("t", "s", "short") == "short"
+
+
+def test_long_videos_are_capped_per_day(monkeypatch):
+    import pipeline
+
+    class Q:
+        def __init__(self, n):
+            self.n = n
+
+        def long_videos_today(self, date):
+            return self.n
+
+    assert pipeline.long_allowed_today(Q(4)) is True
+    assert pipeline.long_allowed_today(Q(5)) is False
+    monkeypatch.setenv("LONG_MAX_PER_DAY", "8")
+    assert pipeline.long_allowed_today(Q(5)) is True

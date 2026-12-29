@@ -322,7 +322,7 @@ const Poster: React.FC<ThumbProps> = ({text, tag, figure, motif, anchor, image, 
       if (w.length > words[key].length) key = i;
     });
   }
-  const size = fitSize(words.join(' '), textW, 370, 190, textSize(text, 'narrow'));
+  const size = fitSize(words.join(' '), textW, 330, 190, textSize(text, 'narrow'));
   return (
     <AbsoluteFill style={{fontFamily, background: `linear-gradient(120deg, #060d22 0%, ${COLORS.bgTop} 55%, #07112b 100%)`}}>
       <AbsoluteFill style={{filter: hue ? `hue-rotate(${hue}deg)` : undefined}}>
@@ -352,9 +352,9 @@ const Poster: React.FC<ThumbProps> = ({text, tag, figure, motif, anchor, image, 
             {tag}
           </div>
         ) : null}
-        <div style={{fontWeight: 800, fontSize: size, lineHeight: 1.16, color: COLORS.white, textShadow: '0 4px 0 rgba(0,0,0,0.35), 0 10px 36px rgba(0,0,0,0.7)'}}>
+        <div style={{fontWeight: 800, fontSize: size, lineHeight: 1.3, color: COLORS.white, textShadow: '0 4px 0 rgba(0,0,0,0.35), 0 10px 36px rgba(0,0,0,0.7)'}}>
           {words.map((w, i) => (
-            <span key={i} style={i === key && words.length > 1 ? {display: 'inline-block', marginRight: '0.2em', background: 'linear-gradient(180deg, #ffd45a, #f0a800)', color: '#1a1204', padding: '0 0.22em 0.04em', borderRadius: '0.1em', transform: 'skewX(-6deg)', textShadow: 'none', boxShadow: '0 8px 26px rgba(0,0,0,0.45)'} : {display: 'inline-block', marginRight: '0.2em'}}>
+            <span key={i} style={i === key && words.length > 1 ? {display: 'inline-block', position: 'relative', zIndex: 1, marginRight: '0.2em', background: 'linear-gradient(180deg, #ffd45a, #f0a800)', color: '#1a1204', lineHeight: 1.12, padding: '0 0.22em', borderRadius: '0.1em', transform: 'skewX(-6deg)', textShadow: 'none', boxShadow: '0 8px 26px rgba(0,0,0,0.45)'} : {display: 'inline-block', position: 'relative', zIndex: 2, marginRight: '0.2em'}}>
               {w}
             </span>
           ))}
