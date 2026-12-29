@@ -8,6 +8,7 @@ paragraphs so the editorial engine can write from the real article.
 from __future__ import annotations
 
 import base64
+import os
 import re
 from dataclasses import dataclass
 from urllib.parse import urlparse
@@ -267,8 +268,8 @@ def _download_article_text(url: str) -> str:
 
 # ----- extra sources for thin stories -----------------------------------------------------------
 
-THIN_SOURCE_CHARS = 2200  # title + summary + article shorter than this is too thin for a one-minute video
-MAX_EXTRA_SOURCES = 2
+THIN_SOURCE_CHARS = int(os.environ.get("THIN_SOURCE_CHARS", "1600"))  # title + summary + article shorter than this is too thin for a one-minute video
+MAX_EXTRA_SOURCES = 3
 MAX_COMBINED_CHARS = 12000
 _TITLE_TAIL = re.compile(r"\s+[-|–]\s+[^-|–]{2,40}$")
 
