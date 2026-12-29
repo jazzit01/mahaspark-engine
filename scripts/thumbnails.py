@@ -186,7 +186,18 @@ def render_variants(kind: str, text: str, tag: str = "", figure: str = "", photo
         try:
             import image_gen
 
-            picture = image_gen.generate(motif if motif in MOTIF_KEYS else motif_for(text))
+            # Include the actual headline and supporting line so stories in the same category get distinct artwork.
+            image_context = " | ".join(
+                part for part in (
+                    re.sub(r"\\s+", " ", str(text or "")).strip(),
+                    re.sub(r"\\s+", " ", str(sub or "")).strip(),
+                    re.sub(r"\\s+", " ", str(figure or "")).strip(),
+                ) if part
+            )
+            picture = image_gen.generate(
+                motif if motif in MOTIF_KEYS else motif_for(text),
+                story_context=image_context,
+            )
         except Exception as exc:  # noqa: BLE001
             print(f"⚠️ AI picture skipped: {exc}")
     for style, step in chosen:
