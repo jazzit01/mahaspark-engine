@@ -60,7 +60,7 @@ def prompt_for(motif: str, accent_hint: str = "", story_context: str = "") -> st
     """Build a topic-led illustration prompt using only the short story details supplied by the editor."""
     scene = SCENES.get(motif) or SCENES["news"]
     tone = f" Colour grade with a subtle {accent_hint} tint." if accent_hint else ""
-    context = re.sub(r"\\s+", " ", str(story_context or "")).strip()[:420]
+    context = re.sub(r"\s+", " ", str(story_context or "")).strip()[:420]
     story_direction = (
         f" The specific news subject to depict is: {context}. Make the main visual clearly reflect this subject "
         "using only the objects, institution type, place or action explicitly named in that line. "
