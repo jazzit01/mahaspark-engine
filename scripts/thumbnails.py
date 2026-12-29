@@ -189,9 +189,9 @@ def render_variants(kind: str, text: str, tag: str = "", figure: str = "", photo
             # Include the actual headline and supporting line so stories in the same category get distinct artwork.
             image_context = " | ".join(
                 part for part in (
-                    re.sub(r"\\s+", " ", str(text or "")).strip(),
-                    re.sub(r"\\s+", " ", str(sub or "")).strip(),
-                    re.sub(r"\\s+", " ", str(figure or "")).strip(),
+                    re.sub(r"\s+", " ", str(text or "")).strip(),
+                    re.sub(r"\s+", " ", str(sub or "")).strip(),
+                    re.sub(r"\s+", " ", str(figure or "")).strip(),
                 ) if part
             )
             picture = image_gen.generate(
