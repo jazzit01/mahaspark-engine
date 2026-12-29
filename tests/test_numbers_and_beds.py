@@ -356,3 +356,21 @@ def test_poster_thumbnail_carries_the_anchor_cutout_for_the_story_mood():
     assert thumbnails.variant_props("poster", "पाणी कपात", anchor="smiling")["anchor"] == "anchor/smiling.png"
     assert thumbnails.variant_props("poster", "पाणी कपात", anchor="nonsense")["anchor"] == "anchor/serious.png"
     assert thumbnails.variant_props("bold", "पाणी कपात")["anchor"] is None  # only the poster style draws her
+
+
+def test_year_is_never_the_thumbnail_figure_and_one_number_only():
+    import bulletin
+    import pipeline
+
+    assert bulletin.highlight_for({"headline": "२०२४ मध्ये कर्ज वाढले", "context": "८.८७ लाख कोटी"}) == "८.८७ लाख"
+    assert bulletin.highlight_for({"headline": "year 2024", "context": ""}) == ""
+    story = {"scenes": [{"headline": "राज्यावर ८.८७ लाख कोटींचे कर्ज", "description": "२०२४ अखेर"}, {"headline": "x", "description": "१२ टक्के वाढ"}]}
+    assert pipeline.reel_thumbnail_props(story)["figure"] == ""  # the headline already carries a number
+    story["scenes"][0]["headline"] = "राज्यावर मोठे कर्ज"
+    assert pipeline.reel_thumbnail_props(story)["figure"] == "१२ टक्के"
+
+
+def test_thin_source_threshold_is_tunable_and_lower_than_before():
+    import fetch_news
+
+    assert 1000 <= fetch_news.THIN_SOURCE_CHARS < 2200
